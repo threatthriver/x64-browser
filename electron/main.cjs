@@ -463,10 +463,30 @@ function createTab(initialUrl = 'about:blank', spaceId = 'personal', attachImmed
 
   const wc = view.webContents;
 
-  wc.setWindowOpenHandler(({ url }) => {
-    if (url && /^https?:\/\//i.test(url)) {
-      createTab(url, tabData.spaceId);
+  wc.setWindowOpenHandler(({ url, disposition }) => {
+    if (!url || !/^https?:\/\//i.test(url)) return { action: 'deny' };
+    // Preserve native popup opener relationship for standard OAuth sign-in windows (Google, GitHub, Microsoft, Apple)
+    const isAuthPopup =
+      disposition === 'new-window' ||
+      /accounts\.google\.com|github\.com\/login\/oauth|login\.microsoftonline\.com|appleid\.apple\.com/i.test(url);
+    if (isAuthPopup) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 500,
+          height: 660,
+          parent: mainWindow,
+          autoHideMenuBar: true,
+          webPreferences: {
+            session: spaceSession,
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true,
+          },
+        },
+      };
     }
+    createTab(url, tabData.spaceId);
     return { action: 'deny' };
   });
 
@@ -547,6 +567,11 @@ function createTab(initialUrl = 'about:blank', spaceId = 'personal', attachImmed
       { label: 'Forward', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
       { label: 'Reload', click: () => wc.reload() },
       { type: 'separator' },
+      {
+        label: 'Open Page in Default Browser',
+        enabled: pageUrl.startsWith('http'),
+        click: () => shell.openExternal(pageUrl),
+      },
       {
         label: 'Save Page As…',
         enabled: pageUrl.startsWith('http'),
