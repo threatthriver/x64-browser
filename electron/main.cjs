@@ -421,26 +421,60 @@ function createTab(initialUrl = 'about:blank', spaceId = 'personal', attachImmed
     }
   });
 
-  // Native right-click context menu on webpages
+  // Full Chrome/Arc-style native right-click context menu
   wc.on('context-menu', (_event, params) => {
     const items = [];
+
     if (params.linkURL) {
       items.push(
         { label: 'Glance Preview (Peek)', click: () => openGlancePreview(params.linkURL, tabData.spaceId) },
         { label: 'Open Link in New Tab', click: () => createTab(params.linkURL, tabData.spaceId) },
-        { label: 'Open Link in Split View', click: () => {
-          const newId = createTab(params.linkURL, tabData.spaceId, false);
-          if (newId) {
-            splitTabId = newId;
-            attachActiveViews();
-            emitSplitState();
-          }
-        }},
+        {
+          label: 'Open Link in Split View',
+          click: () => {
+            const newId = createTab(params.linkURL, tabData.spaceId, false);
+            if (newId) {
+              splitTabId = newId;
+              attachActiveViews();
+              emitSplitState();
+            }
+          },
+        },
         { label: 'Copy Link Address', click: () => clipboard.writeText(params.linkURL) },
         { type: 'separator' }
       );
     }
-    if (params.selectionText) {
+
+    if (params.mediaType === 'image' && params.srcURL) {
+      items.push(
+        { label: 'Open Image in New Tab', click: () => createTab(params.srcURL, tabData.spaceId) },
+        { label: 'Save Image As…', click: () => wc.downloadURL(params.srcURL) },
+        { label: 'Copy Image', click: () => wc.copyImageAt(params.x, params.y) },
+        { label: 'Copy Image Address', click: () => clipboard.writeText(params.srcURL) },
+        { type: 'separator' }
+      );
+    } else if ((params.mediaType === 'video' || params.mediaType === 'audio') && params.srcURL) {
+      const label = params.mediaType === 'video' ? 'Video' : 'Audio';
+      items.push(
+        { label: `Open ${label} in New Tab`, click: () => createTab(params.srcURL, tabData.spaceId) },
+        { label: `Save ${label} As…`, click: () => wc.downloadURL(params.srcURL) },
+        { label: `Copy ${label} Address`, click: () => clipboard.writeText(params.srcURL) },
+        { type: 'separator' }
+      );
+    }
+
+    if (params.isEditable) {
+      items.push(
+        { label: 'Undo', role: 'undo', enabled: params.editFlags.canUndo },
+        { label: 'Redo', role: 'redo', enabled: params.editFlags.canRedo },
+        { type: 'separator' },
+        { label: 'Cut', role: 'cut', enabled: params.editFlags.canCut },
+        { label: 'Copy', role: 'copy', enabled: params.editFlags.canCopy },
+        { label: 'Paste', role: 'paste', enabled: params.editFlags.canPaste },
+        { label: 'Select All', role: 'selectAll', enabled: params.editFlags.canSelectAll },
+        { type: 'separator' }
+      );
+    } else if (params.selectionText) {
       items.push(
         { label: 'Copy', role: 'copy' },
         {
@@ -450,13 +484,36 @@ function createTab(initialUrl = 'about:blank', spaceId = 'personal', attachImmed
         { type: 'separator' }
       );
     }
+
+    const pageUrl = wc.getURL();
     items.push(
       { label: 'Back', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
       { label: 'Forward', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
       { label: 'Reload', click: () => wc.reload() },
       { type: 'separator' },
+      {
+        label: 'Save Page As…',
+        enabled: pageUrl.startsWith('http'),
+        click: async () => {
+          const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+            defaultPath: `${(tabData.title || 'page').replace(/[^a-z0-9-_ ]/gi, '_')}.html`,
+            filters: [{ name: 'Webpage (HTML)', extensions: ['html'] }],
+          });
+          if (!canceled && filePath) {
+            await wc.savePage(filePath, 'HTMLComplete');
+          }
+        },
+      },
+      { label: 'Print…', enabled: pageUrl.startsWith('http'), click: () => wc.print() },
+      {
+        label: 'View Page Source',
+        enabled: pageUrl.startsWith('http'),
+        click: () => createTab(`view-source:${pageUrl}`, tabData.spaceId),
+      },
+      { type: 'separator' },
       { label: 'Inspect Element', click: () => wc.inspectElement(params.x, params.y) }
     );
+
     Menu.buildFromTemplate(items).popup({ window: mainWindow });
   });
 
