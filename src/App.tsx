@@ -41,6 +41,7 @@ function BrowserShell() {
 
   const activeSpace: ArcSpace =
     ARC_SPACES.find((s) => s.id === settings.activeSpaceId) || ARC_SPACES[0];
+  const activeGradient = settings.spaceTints?.[activeSpace.id] || activeSpace.bgGradient;
 
   const spaceTabs = useMemo(
     () => tabs.filter((t) => t.spaceId === settings.activeSpaceId),
@@ -481,7 +482,7 @@ function BrowserShell() {
   return (
     <div
       className="relative flex h-screen w-screen overflow-hidden transition-all duration-300"
-      style={{ background: activeSpace.bgGradient }}
+      style={{ background: activeGradient }}
     >
       {sidebarOpen ? (
         <ArcSidebar

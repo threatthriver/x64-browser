@@ -147,7 +147,7 @@ export function ArcSidebar({
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
   const findRef = useRef<HTMLInputElement>(null);
 
-  const { settings } = useSettingsStore();
+  const { settings, updateSettings } = useSettingsStore();
   const { bookmarks } = useBookmarkStore();
   const { history } = useHistoryStore();
   const { favorites, addFavorite, removeFavorite } = useFavoritesStore();
@@ -629,6 +629,39 @@ export function ArcSidebar({
             <span className="flex-1 text-left">Command Bar</span>
             <kbd className="text-[11px] font-mono text-[#7c7992]">⌘K</kbd>
           </button>
+          <div className="my-1 border-t border-black/[0.07]" />
+          <div className="px-3 py-1.5 flex items-center justify-between">
+            <span className="text-[11px] font-medium text-[#6c697f]">Space Tint</span>
+            <div className="flex items-center gap-1.5">
+              {[
+                { label: 'Default', grad: null, swatch: space.accent },
+                { label: 'Sky', grad: 'linear-gradient(155deg, #d6e9f8 0%, #e7f2fc 50%, #d2e4f5 100%)', swatch: '#38bdf8' },
+                { label: 'Rose', grad: 'linear-gradient(155deg, #f6dce6 0%, #fcedf3 50%, #efd5e0 100%)', swatch: '#f472b6' },
+                { label: 'Mint', grad: 'linear-gradient(155deg, #d2efe6 0%, #e6f7f1 50%, #cceae0 100%)', swatch: '#10b981' },
+                { label: 'Butter', grad: 'linear-gradient(155deg, #f7f0cf 0%, #fcf8e3 50%, #f3e8c0 100%)', swatch: '#f59e0b' },
+              ].map((t) => (
+                <button
+                  key={t.label}
+                  type="button"
+                  title={`${t.label} tint`}
+                  onClick={() =>
+                    updateSettings({
+                      spaceTints: {
+                        ...(settings.spaceTints || { personal: null, work: null, build: null }),
+                        [space.id]: t.grad,
+                      },
+                    })
+                  }
+                  className={`w-4 h-4 rounded-full border transition-transform hover:scale-125 ${
+                    (settings.spaceTints?.[space.id] || null) === t.grad
+                      ? 'border-[#1f1e2e] ring-2 ring-black/10'
+                      : 'border-black/15'
+                  }`}
+                  style={{ backgroundColor: t.swatch }}
+                />
+              ))}
+            </div>
+          </div>
           <div className="my-1 border-t border-black/[0.07]" />
           <button
             type="button"

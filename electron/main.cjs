@@ -1,7 +1,45 @@
 const { app, BrowserWindow, WebContentsView, Menu, dialog, clipboard, shell, session, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
+
+process.on('uncaughtException', (err) => {
+  console.error('[OXPID Main] Uncaught exception:', err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[OXPID Main] Unhandled rejection:', reason);
+});
 
 app.setName('OXPID Browser');
+
+function getWindowStatePath() {
+  return path.join(app.getPath('userData'), 'window-state.json');
+}
+
+function loadWindowState() {
+  try {
+    const raw = fs.readFileSync(getWindowStatePath(), 'utf8');
+    const data = JSON.parse(raw);
+    if (
+      typeof data.width === 'number' && data.width >= 720 &&
+      typeof data.height === 'number' && data.height >= 480
+    ) {
+      return data;
+    }
+  } catch {
+    // ignore missing or malformed state
+  }
+  return { width: 1280, height: 820 };
+}
+
+function saveWindowState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    const bounds = mainWindow.getBounds();
+    fs.writeFileSync(getWindowStatePath(), JSON.stringify(bounds), 'utf8');
+  } catch {
+    // ignore write failures
+  }
+}
 
 // Chromium / V8 engine tuning for lower background overhead & smoother Apple Silicon rendering
 app.commandLine.appendSwitch('enable-gpu-rasterization');
@@ -582,6 +620,17 @@ function createTab(initialUrl = 'about:blank', spaceId = 'personal', attachImmed
     }
   });
 
+  // Stability: recover cleanly if a tab's renderer crashes
+  wc.on('render-process-gone', (_event, details) => {
+    if (details.reason !== 'clean-exit') {
+      const lastUrl = tabData.url || 'about:blank';
+      sendToChrome('tab-error', { tabId, error: `Tab crashed (${details.reason})` });
+      if (lastUrl.startsWith('http')) {
+        wc.loadURL(buildErrorPageUrl(lastUrl, details.exitCode || -1, `Tab renderer exited: ${details.reason}`));
+      }
+    }
+  });
+
   sendToChrome('tab-created', {
     tabId,
     title: tabData.title,
@@ -677,9 +726,11 @@ function registerDownloadHandler() {
 }
 
 function createWindow() {
+  const saved = loadWindowState();
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 820,
+    width: saved.width,
+    height: saved.height,
+    ...(typeof saved.x === 'number' && typeof saved.y === 'number' ? { x: saved.x, y: saved.y } : {}),
     minWidth: 720,
     minHeight: 480,
     title: 'OXPID Browser',
@@ -705,6 +756,7 @@ function createWindow() {
   });
 
   mainWindow.on('resize', layoutActiveView);
+  mainWindow.on('close', saveWindowState);
   mainWindow.on('maximize', () => sendToChrome('window-maximized'));
   mainWindow.on('unmaximize', () => sendToChrome('window-unmaximized'));
   mainWindow.on('closed', () => {
@@ -1046,6 +1098,28 @@ ipcMain.on('show-more-menu', (_e, payload = {}) => {
             '⌥⌘I / F12 — DevTools',
           ].join('\n'),
         });
+      },
+    },
+    {
+      label: 'Clear Space Data…',
+      click: async () => {
+        const res = await dialog.showMessageBox(mainWindow, {
+          type: 'warning',
+          buttons: ['Cancel', 'Clear Data'],
+          defaultId: 0,
+          title: 'Clear Space Data',
+          message: `Clear cache & cookies for "${currentSpace}" Space?`,
+          detail: 'Other Spaces will stay completely untouched.',
+        });
+        if (res.response === 1) {
+          const ses = getSpaceSession(currentSpace);
+          await ses.clearStorageData();
+          await ses.clearCache();
+          const active = tabs.get(activeTabId);
+          if (active && !active.view.webContents.isDestroyed()) {
+            active.view.webContents.reload();
+          }
+        }
       },
     },
     {
