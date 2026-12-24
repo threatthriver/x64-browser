@@ -32,6 +32,7 @@ import {
   Focus,
   ShieldAlert,
   FolderKanban,
+  Eye,
 } from 'lucide-react';
 import type { Tab } from '../stores/useTabStore';
 import { ARC_SPACES, type ArcSpace, useSettingsStore } from '../stores/useSettingsStore';
@@ -286,6 +287,20 @@ export function ArcSidebar({
             title={tab.muted ? 'Unmute tab' : 'Mute tab'}
           >
             {tab.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+          </button>
+        )}
+
+        {tab.url && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.x64Browser?.openGlance(tab.url, tab.spaceId);
+            }}
+            className="w-5 h-5 rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 text-[#6e6b85] hover:text-[#635bff] hover:bg-black/10 transition-all"
+            title="Glance Preview (Peek)"
+          >
+            <Eye className="w-3 h-3" strokeWidth={2.1} />
           </button>
         )}
 

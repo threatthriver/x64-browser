@@ -58,7 +58,7 @@ function BrowserShell() {
   // Sync Arc framed viewport insets to Electron WebContentsView
   useEffect(() => {
     window.x64Browser?.setViewportInsets({
-      left: !distractionFree && sidebarOpen ? SIDEBAR_WIDTH : 0,
+      left: !distractionFree && sidebarOpen ? SIDEBAR_WIDTH : distractionFree ? 6 : 0,
       top: distractionFree ? 0 : sidebarOpen ? FRAME_INSET : 38,
       right: !distractionFree && sidebarOpen ? FRAME_INSET : 0,
       bottom: !distractionFree && sidebarOpen ? FRAME_INSET : 0,
@@ -581,6 +581,15 @@ function BrowserShell() {
       <div className={`flex-1 ${sidebarOpen ? 'p-[10px] pl-0' : 'pt-[38px]'}`}>
         <div className={`w-full h-full bg-white ${sidebarOpen ? 'rounded-[10px] ring-1 ring-black/[0.08] shadow-[0_6px_28px_rgba(31,30,46,0.12)]' : ''}`} />
       </div>
+
+      {/* Compact Mode hover edge strip: hover left edge to reveal sidebar */}
+      {distractionFree && (
+        <div
+          className="fixed left-0 top-0 bottom-0 w-[6px] z-40 cursor-e-resize bg-transparent hover:bg-[#635bff]/35 transition-colors"
+          onMouseEnter={() => setDistractionFree(false)}
+          title="Move cursor here or press ⇧⌘D to exit Compact Mode"
+        />
+      )}
 
       {showOnboarding && (
         <Onboarding

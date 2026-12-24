@@ -389,13 +389,14 @@ function openGlancePreview(url, spaceId = 'personal') {
     glanceWindow.close();
   }
   const ses = getSpaceSession(spaceId);
+  const targetUrl = normalizeUrl(url, spaceId);
   glanceWindow = new BrowserWindow({
-    width: 820,
-    height: 600,
+    width: 860,
+    height: 620,
     parent: mainWindow,
     modal: false,
-    title: 'Glance Preview — Press Esc to close',
-    backgroundColor: '#131318',
+    title: 'Glance Preview — ⌘O Expand to Tab · Esc Close',
+    backgroundColor: '#f5f4fb',
     autoHideMenuBar: true,
     webPreferences: {
       session: ses,
@@ -404,10 +405,14 @@ function openGlancePreview(url, spaceId = 'personal') {
       sandbox: true,
     },
   });
-  glanceWindow.loadURL(normalizeUrl(url));
+  glanceWindow.loadURL(targetUrl);
   glanceWindow.webContents.on('before-input-event', (_e, input) => {
     if (input.key === 'Escape') {
       glanceWindow?.close();
+    } else if ((input.meta || input.control) && input.key.toLowerCase() === 'o') {
+      const current = glanceWindow?.webContents.getURL() || targetUrl;
+      glanceWindow?.close();
+      createTab(current, spaceId);
     }
   });
   glanceWindow.on('closed', () => {
