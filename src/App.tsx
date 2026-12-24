@@ -278,6 +278,9 @@ function BrowserShell() {
       if (!cmd) return;
       if (cmd.value === 'toggle-split') handleToggleSplit();
       else if (cmd.value === 'toggle-sidebar') setSidebarOpen((v) => !v);
+      else if (cmd.value === 'toggle-focus') handleToggleDistractionFree();
+      else if (cmd.value === 'reader-mode') handleToggleReaderMode();
+      else if (cmd.value === 'open-new-tab') handleOpenCommandPalette('new-tab');
       else if (cmd.value === 'reload') {
         const id = useTabStore.getState().activeTabId;
         if (id) window.x64Browser?.refresh(id);

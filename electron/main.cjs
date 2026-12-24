@@ -256,6 +256,7 @@ function setActiveSearchEngine(engine) {
   searchEngine = engine;
   sendToChrome('search-engine-changed', { engine });
   refreshOpenNewTabs();
+  buildAppMenu();
 }
 
 function emitShieldState(immediate = false) {
@@ -265,6 +266,7 @@ function emitShieldState(immediate = false) {
       shieldEmitTimer = null;
     }
     sendToChrome('shield-updated', { enabled: shieldEnabled, blockedCount });
+    buildAppMenu();
     return;
   }
   if (!shieldEmitTimer) {
@@ -1301,9 +1303,236 @@ ipcMain.on('maximize-window', () => {
 ipcMain.on('close-window', () => mainWindow?.close());
 ipcMain.handle('is-maximized', () => mainWindow?.isMaximized() ?? false);
 
+function showShortcutsDialog() {
+  if (!mainWindow) return;
+  dialog.showMessageBox(mainWindow, {
+    type: 'info',
+    title: 'OXPID Browser Shortcuts',
+    message: 'Keyboard Shortcuts',
+    detail: [
+      '⌘T — New Tab Search',
+      '⇧⌘T — Reopen Closed Tab',
+      '⌘W — Close Tab',
+      '⌘L / ⌘K — Command Bar',
+      '⌘S — Toggle Sidebar',
+      '⇧⌘D — Compact / Distraction-Free Mode',
+      '⌘\\ — Toggle Split View',
+      '⌥⌘R — Reading Mode',
+      '⌘F — Find in Page',
+      '⌘D — Bookmark Current Page',
+      '⌘R — Reload · Esc — Stop',
+      '⌘1–9 — Jump to Tab in Space',
+      '⌃Tab / ⇧⌃Tab — Cycle Tabs',
+      '⌥⌘I / F12 — DevTools',
+    ].join('\n'),
+  });
+}
+
+function showEngineInfoDialog() {
+  if (!mainWindow) return;
+  const metrics = app.getAppMetrics();
+  const totalMB = metrics.reduce((sum, m) => sum + (m.memory?.workingSetSize || 0), 0) / 1024;
+  dialog.showMessageBox(mainWindow, {
+    type: 'info',
+    title: 'OXPID Engine Status',
+    message: 'Engine & Memory Status',
+    detail: [
+      `Open Tabs: ${tabs.size}`,
+      `Isolated Space Partitions: ${initializedPartitions.size}`,
+      `Active Processes: ${metrics.length}`,
+      `Total Memory (Working Set): ${totalMB.toFixed(1)} MB`,
+      `Trackers Blocked: ${blockedCount}`,
+      `GPU Rasterization & Zero-Copy: Enabled`,
+      `Background Tab Throttling: Enabled`,
+      `V8 Bytecode Caching: bypassHeatCheck`,
+    ].join('\n'),
+  });
+}
+
+function buildAppMenu() {
+  const isMac = process.platform === 'darwin';
+  const getActiveWc = () => {
+    const t = tabs.get(activeTabId);
+    return t && !t.view.webContents.isDestroyed() ? t.view.webContents : null;
+  };
+  const currentSpace = () => tabs.get(activeTabId)?.spaceId || 'personal';
+
+  const template = [
+    ...(isMac
+      ? [
+          {
+            label: 'OXPID Browser',
+            submenu: [
+              { role: 'about', label: 'About OXPID Browser' },
+              { type: 'separator' },
+              { label: 'Welcome Tour…', click: () => sendToChrome('trigger-onboarding', {}) },
+              { label: 'Keyboard Shortcuts…', click: showShortcutsDialog },
+              { label: 'Engine && Memory Info…', click: showEngineInfoDialog },
+              { type: 'separator' },
+              { role: 'hide', label: 'Hide OXPID Browser' },
+              { role: 'hideOthers' },
+              { role: 'unhide' },
+              { type: 'separator' },
+              { role: 'quit', label: 'Quit OXPID Browser' },
+            ],
+          },
+        ]
+      : []),
+    {
+      label: 'File',
+      submenu: [
+        {
+          label: 'New Tab',
+          accelerator: 'CmdOrCtrl+T',
+          click: () => sendToChrome('command-palette-execute', { value: 'open-new-tab' }),
+        },
+        {
+          label: 'Open Command Bar',
+          accelerator: 'CmdOrCtrl+K',
+          click: () => openCommandPalette({ mode: 'navigate', currentUrl: tabs.get(activeTabId)?.url || '', tabs: Array.from(tabs.entries()).map(([id, d]) => ({ id, title: d.title, url: d.url, spaceId: d.spaceId })) }),
+        },
+        { label: 'Reopen Closed Tab', accelerator: 'Shift+CmdOrCtrl+T', click: () => sendToChrome('trigger-reopen-tab', {}) },
+        { type: 'separator' },
+        {
+          label: 'Open Page in Default Browser',
+          click: () => {
+            const url = getActiveWc()?.getURL() || '';
+            if (url.startsWith('http')) shell.openExternal(url);
+          },
+        },
+        {
+          label: 'Print…',
+          accelerator: 'CmdOrCtrl+P',
+          click: () => getActiveWc()?.print(),
+        },
+        { type: 'separator' },
+        { label: 'Close Tab', accelerator: 'CmdOrCtrl+W', click: () => { if (activeTabId) closeTab(activeTabId); } },
+      ],
+    },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' },
+        { type: 'separator' },
+        { label: 'Find in Page…', accelerator: 'CmdOrCtrl+F', click: () => sendToChrome('trigger-find', {}) },
+      ],
+    },
+    {
+      label: 'View',
+      submenu: [
+        { label: 'Toggle Sidebar', accelerator: 'CmdOrCtrl+S', click: () => sendToChrome('command-palette-execute', { value: 'toggle-sidebar' }) },
+        { label: 'Compact / Distraction-Free Mode', accelerator: 'Shift+CmdOrCtrl+D', click: () => sendToChrome('command-palette-execute', { value: 'toggle-focus' }) },
+        { label: 'Toggle Split View', accelerator: 'CmdOrCtrl+\\', click: () => sendToChrome('command-palette-execute', { value: 'toggle-split' }) },
+        { label: 'Swap Split Panes', click: () => { if (splitTabId && activeTabId) { const prev = activeTabId; activeTabId = splitTabId; splitTabId = prev; attachActiveViews(); sendToChrome('tab-switched', { tabId: activeTabId }); emitSplitState(); } } },
+        { type: 'separator' },
+        { label: 'Reading Mode', accelerator: 'Alt+CmdOrCtrl+R', click: () => sendToChrome('command-palette-execute', { value: 'reader-mode' }) },
+        { label: 'Reload Page', accelerator: 'CmdOrCtrl+R', click: () => getActiveWc()?.reload() },
+        { type: 'separator' },
+        { label: 'Toggle DevTools', accelerator: 'Alt+CmdOrCtrl+I', click: () => { const wc = getActiveWc(); if (wc) { wc.isDevToolsOpened() ? wc.closeDevTools() : wc.openDevTools({ mode: 'detach' }); } } },
+        { role: 'togglefullscreen' },
+      ],
+    },
+    {
+      label: 'Spaces',
+      submenu: [
+        { label: 'Personal', click: () => sendToChrome('command-palette-execute', { value: 'space', spaceId: 'personal' }) },
+        { label: 'Work', click: () => sendToChrome('command-palette-execute', { value: 'space', spaceId: 'work' }) },
+        { label: 'Build', click: () => sendToChrome('command-palette-execute', { value: 'space', spaceId: 'build' }) },
+        { type: 'separator' },
+        {
+          label: 'Clear Active Space Data…',
+          click: async () => {
+            const sp = currentSpace();
+            const res = await dialog.showMessageBox(mainWindow, {
+              type: 'warning',
+              buttons: ['Cancel', 'Clear Data'],
+              defaultId: 0,
+              title: 'Clear Space Data',
+              message: `Clear cache & cookies for "${sp}" Space?`,
+              detail: 'Other Spaces stay untouched.',
+            });
+            if (res.response === 1) {
+              const ses = getSpaceSession(sp);
+              await ses.clearStorageData();
+              await ses.clearCache();
+              getActiveWc()?.reload();
+            }
+          },
+        },
+      ],
+    },
+    {
+      label: 'Tabs',
+      submenu: [
+        { label: 'Duplicate Tab', click: () => sendToChrome('trigger-duplicate-tab', {}) },
+        { label: 'Glance Preview (Peek)', click: () => { const url = getActiveWc()?.getURL(); if (url && url.startsWith('http')) openGlancePreview(url, currentSpace()); } },
+        { label: 'Reopen Closed Tab', accelerator: 'Shift+CmdOrCtrl+T', click: () => sendToChrome('trigger-reopen-tab', {}) },
+        { type: 'separator' },
+        { label: 'Close Tab', accelerator: 'CmdOrCtrl+W', click: () => { if (activeTabId) closeTab(activeTabId); } },
+      ],
+    },
+    {
+      label: 'Privacy',
+      submenu: [
+        {
+          label: `Privacy Shield (${shieldEnabled ? `${blockedCount} blocked` : 'Off'})`,
+          type: 'checkbox',
+          checked: shieldEnabled,
+          click: () => {
+            shieldEnabled = !shieldEnabled;
+            emitShieldState(true);
+          },
+        },
+        {
+          label: 'Focus Blocker',
+          type: 'checkbox',
+          checked: focusBlockerEnabled,
+          click: () => {
+            focusBlockerEnabled = !focusBlockerEnabled;
+            sendToChrome('focus-blocker-updated', { enabled: focusBlockerEnabled, domains: focusBlockedDomains });
+            buildAppMenu();
+          },
+        },
+        { type: 'separator' },
+        {
+          label: 'Search Engine',
+          submenu: [
+            { label: 'DuckDuckGo', type: 'radio', checked: searchEngine === 'duckduckgo', click: () => setActiveSearchEngine('duckduckgo') },
+            { label: 'Google', type: 'radio', checked: searchEngine === 'google', click: () => setActiveSearchEngine('google') },
+            { label: 'Bing', type: 'radio', checked: searchEngine === 'bing', click: () => setActiveSearchEngine('bing') },
+          ],
+        },
+      ],
+    },
+    {
+      label: 'Window',
+      submenu: [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, { role: 'front' }],
+    },
+    {
+      label: 'Help',
+      submenu: [
+        { label: 'Keyboard Shortcuts…', click: showShortcutsDialog },
+        { label: 'Welcome Tour…', click: () => sendToChrome('trigger-onboarding', {}) },
+        { type: 'separator' },
+        { label: 'GitHub Repository', click: () => shell.openExternal('https://github.com/threatthriver/x64-browser') },
+        { label: 'Report an Issue', click: () => shell.openExternal('https://github.com/threatthriver/x64-browser/issues') },
+      ],
+    },
+  ];
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 app.whenReady().then(() => {
   registerPrivacyShield();
   registerDownloadHandler();
+  buildAppMenu();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
