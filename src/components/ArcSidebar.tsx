@@ -80,6 +80,7 @@ interface ArcSidebarProps {
   onCloseTab: (tabId: string) => void;
   onTogglePin: (tabId: string) => void;
   onToggleMute: (tabId: string) => void;
+  onOpenCommandPalette: () => void;
   onToggleBookmark: () => void;
   isBookmarked: boolean;
 }
@@ -131,6 +132,7 @@ export function ArcSidebar({
   onCloseTab,
   onTogglePin,
   onToggleMute,
+  onOpenCommandPalette,
   onToggleBookmark,
   isBookmarked,
 }: ArcSidebarProps) {
@@ -443,6 +445,11 @@ export function ArcSidebar({
             value={isFocused ? inputValue : getDomain(inputValue)}
             onChange={(e) => setInputValue(e.target.value)}
             onFocus={(e) => {
+              if (window.x64Browser?.openCommandPalette) {
+                e.currentTarget.blur();
+                onOpenCommandPalette();
+                return;
+              }
               setIsFocused(true);
               setInputValue(url);
               requestAnimationFrame(() => e.target.select());

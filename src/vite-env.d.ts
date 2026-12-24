@@ -20,6 +20,16 @@ interface X64BrowserBridge {
   closeSplitView: () => void;
   swapSplitView: () => void;
   openGlance: (url: string, spaceId?: string) => void;
+  openCommandPalette: (payload?: {
+    currentUrl?: string;
+    tabs?: { id: string; title: string; url: string; spaceId: string }[];
+    bookmarks?: { title: string; url: string }[];
+    favorites?: { name: string; url: string }[];
+    history?: { title: string; url: string }[];
+    searchEngine?: 'google' | 'duckduckgo' | 'bing';
+  }) => void;
+  closeCommandPalette: () => void;
+  executeCommand: (cmd: { type: string; value?: string; tabId?: string; spaceId?: string }) => void;
   findInPage: (tabId: string, text: string, options?: { forward?: boolean; findNext?: boolean; matchCase?: boolean }) => void;
   stopFindInPage: (tabId: string) => void;
   revealInFinder: (filePath: string) => void;

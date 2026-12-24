@@ -19,6 +19,8 @@ const VALID_CHANNELS = new Set([
   'trigger-find',
   'trigger-reopen-tab',
   'trigger-duplicate-tab',
+  'command-palette-data',
+  'command-palette-execute',
   'window-maximized',
   'window-unmaximized',
 ]);
@@ -43,6 +45,9 @@ contextBridge.exposeInMainWorld('x64Browser', {
   closeSplitView: () => ipcRenderer.send('close-split-view'),
   swapSplitView: () => ipcRenderer.send('swap-split-view'),
   openGlance: (url, spaceId) => ipcRenderer.send('open-glance', url, spaceId),
+  openCommandPalette: (payload) => ipcRenderer.send('open-command-palette', payload),
+  closeCommandPalette: () => ipcRenderer.send('close-command-palette'),
+  executeCommand: (cmd) => ipcRenderer.send('command-execute', cmd),
   findInPage: (tabId, text, options) => ipcRenderer.send('find-in-page', tabId, text, options),
   stopFindInPage: (tabId) => ipcRenderer.send('stop-find-in-page', tabId),
   revealInFinder: (filePath) => ipcRenderer.send('reveal-in-finder', filePath),

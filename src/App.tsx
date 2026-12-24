@@ -2,10 +2,12 @@ import { useEffect, useCallback, useState, useRef, useMemo } from 'react';
 import { PanelLeftOpen } from 'lucide-react';
 import { ArcSidebar, type ActiveDownload } from './components/ArcSidebar';
 import { NewTab } from './components/NewTab';
+import { CommandPalette } from './components/CommandPalette';
 import { useTabStore, type Tab } from './stores/useTabStore';
 import { ARC_SPACES, type ArcSpace, useSettingsStore } from './stores/useSettingsStore';
 import { useBookmarkStore } from './stores/useBookmarkStore';
 import { useHistoryStore } from './stores/useHistoryStore';
+import { useFavoritesStore } from './stores/useFavoritesStore';
 import './index.css';
 
 const SIDEBAR_WIDTH = 252;
@@ -16,7 +18,8 @@ function BrowserShell() {
     useTabStore();
   const { settings, updateSettings } = useSettingsStore();
   const { bookmarks, addBookmark, removeBookmark } = useBookmarkStore();
-  const { addEntry } = useHistoryStore();
+  const { history, addEntry } = useHistoryStore();
+  const { favorites } = useFavoritesStore();
 
   const [activeTab, setActiveTab] = useState<Tab | null>(null);
   const [loadProgress, setLoadProgress] = useState(0);
@@ -110,6 +113,16 @@ function BrowserShell() {
   const handleSwapSplit = useCallback(() => {
     window.x64Browser?.swapSplitView();
   }, []);
+
+  const handleOpenCommandPalette = useCallback(() => {
+    window.x64Browser?.openCommandPalette({
+      currentUrl: useTabStore.getState().tabs.find((t) => t.id === useTabStore.getState().activeTabId)?.url || '',
+      bookmarks: bookmarks.map((b) => ({ title: b.title, url: b.url })),
+      favorites: favorites.map((f) => ({ name: f.name, url: f.url })),
+      history: history.slice(0, 30).map((h) => ({ title: h.title, url: h.url })),
+      searchEngine: settings.searchEngine,
+    });
+  }, [bookmarks, favorites, history, settings.searchEngine]);
 
   const handleOpenFind = useCallback(() => {
     setSidebarOpen(true);
@@ -230,6 +243,27 @@ function BrowserShell() {
     const offTriggerReopen = api.on('trigger-reopen-tab', () => handleReopenClosedTab());
     const offTriggerDup = api.on('trigger-duplicate-tab', () => handleDuplicateTab());
 
+    const offCommandExec = api.on('command-palette-execute', (cmd) => {
+      if (!cmd) return;
+      if (cmd.value === 'toggle-split') handleToggleSplit();
+      else if (cmd.value === 'toggle-sidebar') setSidebarOpen((v) => !v);
+      else if (cmd.value === 'reload') {
+        const id = useTabStore.getState().activeTabId;
+        if (id) window.x64Browser?.refresh(id);
+      } else if (cmd.value === 'toggle-shield') {
+        setShieldEnabled((prev) => {
+          const next = !prev;
+          window.x64Browser?.setShieldEnabled(next);
+          return next;
+        });
+      } else if (cmd.value === 'devtools') {
+        const id = useTabStore.getState().activeTabId;
+        if (id) window.x64Browser?.toggleDevTools(id);
+      } else if (cmd.value === 'space' && cmd.spaceId) {
+        handleSelectSpace(cmd.spaceId as ArcSpace['id']);
+      }
+    });
+
     return () => {
       offCreated();
       offClosed();
@@ -247,6 +281,7 @@ function BrowserShell() {
       offTriggerFind();
       offTriggerReopen();
       offTriggerDup();
+      offCommandExec();
       offShield();
       offSplit();
     };
@@ -260,6 +295,8 @@ function BrowserShell() {
     handleOpenFind,
     handleReopenClosedTab,
     handleDuplicateTab,
+    handleToggleSplit,
+    handleSelectSpace,
   ]);
 
   const handleNavigate = useCallback((url: string) => {
@@ -386,8 +423,7 @@ function BrowserShell() {
           case 'l':
           case 'k':
             e.preventDefault();
-            setSidebarOpen(true);
-            requestAnimationFrame(() => window.dispatchEvent(new Event('focus-url')));
+            handleOpenCommandPalette();
             break;
           case 'd':
             e.preventDefault();
@@ -430,6 +466,7 @@ function BrowserShell() {
     handleOpenFind,
     handleFindClose,
     handleToggleSplit,
+    handleOpenCommandPalette,
     findOpen,
     activeTabId,
     zoomFactor,
@@ -479,6 +516,7 @@ function BrowserShell() {
           onCloseTab={handleCloseTab}
           onTogglePin={togglePin}
           onToggleMute={handleToggleMute}
+          onOpenCommandPalette={handleOpenCommandPalette}
           onToggleBookmark={handleToggleBookmark}
           isBookmarked={Boolean(existingBookmark)}
         />
@@ -511,8 +549,10 @@ function BrowserShell() {
 }
 
 function App() {
-  const isNewTab = new URLSearchParams(window.location.search).get('newtab') === 'true';
-  return isNewTab ? <NewTab /> : <BrowserShell />;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('command') === 'true') return <CommandPalette />;
+  if (params.get('newtab') === 'true') return <NewTab />;
+  return <BrowserShell />;
 }
 
 export default App;

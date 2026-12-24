@@ -53,6 +53,8 @@ let mainWindow = null;
 let activeTabId = null;
 let splitTabId = null;
 let glanceWindow = null;
+let commandWindow = null;
+let lastCommandPayload = null;
 let tabCounter = 0;
 let downloadCounter = 0;
 const tabs = new Map(); // id -> { view, url, title, favicon, spaceId }
@@ -246,6 +248,72 @@ function attachActiveViews() {
     mainWindow.contentView.addChildView(tabs.get(splitTabId).view);
   }
   layoutActiveView();
+}
+
+function positionCommandWindow() {
+  if (!mainWindow || !commandWindow || commandWindow.isDestroyed()) return;
+  const bounds = mainWindow.getBounds();
+  const width = 640;
+  const height = 430;
+  const x = Math.round(bounds.x + (bounds.width - width) / 2);
+  const y = Math.round(bounds.y + Math.max(72, Math.round(bounds.height * 0.16)));
+  commandWindow.setBounds({ x, y, width, height });
+}
+
+function openCommandPalette(payload = {}) {
+  if (!mainWindow) return;
+  lastCommandPayload = payload;
+  if (!commandWindow || commandWindow.isDestroyed()) {
+    commandWindow = new BrowserWindow({
+      width: 640,
+      height: 430,
+      parent: mainWindow,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      movable: false,
+      minimizable: false,
+      maximizable: false,
+      skipTaskbar: true,
+      hasShadow: true,
+      alwaysOnTop: true,
+      show: false,
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.cjs'),
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true,
+      },
+    });
+
+    commandWindow.loadURL(getAppUrl('?command=true'));
+    commandWindow.once('ready-to-show', () => {
+      positionCommandWindow();
+      commandWindow?.show();
+      commandWindow?.focus();
+      commandWindow?.webContents.send('command-palette-data', lastCommandPayload || {});
+    });
+    commandWindow.on('blur', () => {
+      if (commandWindow && !commandWindow.isDestroyed() && commandWindow.isVisible()) {
+        commandWindow.hide();
+      }
+    });
+    commandWindow.on('closed', () => {
+      commandWindow = null;
+    });
+    return;
+  }
+
+  positionCommandWindow();
+  commandWindow.webContents.send('command-palette-data', payload);
+  commandWindow.show();
+  commandWindow.focus();
+}
+
+function closeCommandPalette() {
+  if (commandWindow && !commandWindow.isDestroyed()) {
+    commandWindow.hide();
+  }
 }
 
 function openGlancePreview(url, spaceId = 'personal') {
@@ -666,6 +734,47 @@ ipcMain.on('swap-split-view', () => {
 
 ipcMain.on('open-glance', (_e, url, spaceId) => {
   openGlancePreview(url, spaceId || tabs.get(activeTabId)?.spaceId || 'personal');
+});
+
+ipcMain.on('open-command-palette', (_e, payload) => {
+  const tabList = Array.from(tabs.entries()).map(([id, data]) => ({
+    id,
+    title: data.title || 'New Tab',
+    url: data.url || '',
+    spaceId: data.spaceId || 'personal',
+  }));
+  openCommandPalette({
+    ...(payload || {}),
+    currentUrl: tabs.get(activeTabId)?.url || '',
+    tabs: tabList,
+  });
+});
+
+ipcMain.on('close-command-palette', () => closeCommandPalette());
+
+ipcMain.on('command-execute', (_e, cmd = {}) => {
+  closeCommandPalette();
+  switch (cmd.type) {
+    case 'navigate':
+      if (activeTabId && cmd.value) {
+        const tab = tabs.get(activeTabId);
+        if (tab) tab.view.webContents.loadURL(normalizeUrl(cmd.value));
+      }
+      break;
+    case 'new-tab':
+      createTab(cmd.value || 'about:blank', cmd.spaceId || tabs.get(activeTabId)?.spaceId || 'personal');
+      break;
+    case 'switch-tab':
+      if (cmd.tabId && tabs.has(cmd.tabId)) {
+        switchTab(cmd.tabId);
+      }
+      break;
+    case 'forward-action':
+      sendToChrome('command-palette-execute', cmd);
+      break;
+    default:
+      break;
+  }
 });
 
 ipcMain.on('find-in-page', (_e, tabId, text, options = {}) => {
