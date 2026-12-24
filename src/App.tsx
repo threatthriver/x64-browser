@@ -33,6 +33,8 @@ function BrowserShell() {
   const [downloads, setDownloads] = useState<ActiveDownload[]>([]);
   const [shieldEnabled, setShieldEnabled] = useState(true);
   const [blockedCount, setBlockedCount] = useState(0);
+  const [focusBlockerEnabled, setFocusBlockerEnabled] = useState(false);
+  const [distractionFree, setDistractionFree] = useState(false);
   const [splitTabId, setSplitTabId] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(!settings.hasCompletedOnboarding);
 
@@ -56,12 +58,12 @@ function BrowserShell() {
   // Sync Arc framed viewport insets to Electron WebContentsView
   useEffect(() => {
     window.x64Browser?.setViewportInsets({
-      left: sidebarOpen ? SIDEBAR_WIDTH : 0,
-      top: sidebarOpen ? FRAME_INSET : 38,
-      right: sidebarOpen ? FRAME_INSET : 0,
-      bottom: sidebarOpen ? FRAME_INSET : 0,
+      left: !distractionFree && sidebarOpen ? SIDEBAR_WIDTH : 0,
+      top: distractionFree ? 0 : sidebarOpen ? FRAME_INSET : 38,
+      right: !distractionFree && sidebarOpen ? FRAME_INSET : 0,
+      bottom: !distractionFree && sidebarOpen ? FRAME_INSET : 0,
     });
-  }, [sidebarOpen]);
+  }, [sidebarOpen, distractionFree]);
 
   useEffect(() => {
     window.x64Browser?.setSearchEngine(settings.searchEngine);
@@ -113,6 +115,21 @@ function BrowserShell() {
     setShieldEnabled(next);
     window.x64Browser?.setShieldEnabled(next);
   }, [shieldEnabled]);
+
+  const handleToggleFocusBlocker = useCallback(() => {
+    const next = !focusBlockerEnabled;
+    setFocusBlockerEnabled(next);
+    window.x64Browser?.setFocusBlocker(next);
+  }, [focusBlockerEnabled]);
+
+  const handleToggleReaderMode = useCallback(() => {
+    const id = useTabStore.getState().activeTabId;
+    if (id) window.x64Browser?.toggleReaderMode(id);
+  }, []);
+
+  const handleToggleDistractionFree = useCallback(() => {
+    setDistractionFree((v) => !v);
+  }, []);
 
   const handleToggleSplit = useCallback(() => {
     window.x64Browser?.toggleSplitView();
@@ -177,6 +194,10 @@ function BrowserShell() {
 
     const offSplit = api.on('split-changed', ({ splitTabId: nextSplit }) => {
       setSplitTabId(nextSplit || null);
+    });
+
+    const offFocusBlocker = api.on('focus-blocker-updated', ({ enabled }) => {
+      setFocusBlockerEnabled(Boolean(enabled));
     });
 
     const offClosed = api.on('tab-closed', ({ tabId }) => {
@@ -294,6 +315,7 @@ function BrowserShell() {
       offCommandExec();
       offShield();
       offSplit();
+      offFocusBlocker();
     };
   }, [
     addTab,
@@ -384,6 +406,11 @@ function BrowserShell() {
       }
 
       if (e.metaKey || e.ctrlKey) {
+        if (e.altKey && e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          handleToggleReaderMode();
+          return;
+        }
         if (e.altKey && e.key.toLowerCase() === 'i') {
           e.preventDefault();
           handleToggleDevTools();
@@ -430,7 +457,8 @@ function BrowserShell() {
             break;
           case 'd':
             e.preventDefault();
-            handleToggleBookmark();
+            if (e.shiftKey) handleToggleDistractionFree();
+            else handleToggleBookmark();
             break;
           case '=':
           case '+':
@@ -463,6 +491,8 @@ function BrowserShell() {
     handleRefresh,
     handleStop,
     handleToggleBookmark,
+    handleToggleReaderMode,
+    handleToggleDistractionFree,
     handleToggleDevTools,
     handleZoomChange,
     handleTabClick,
@@ -484,7 +514,7 @@ function BrowserShell() {
       className="relative flex h-screen w-screen overflow-hidden transition-all duration-300"
       style={{ background: activeGradient }}
     >
-      {sidebarOpen ? (
+      {!distractionFree && sidebarOpen ? (
         <ArcSidebar
           tabs={spaceTabs}
           activeTab={activeTab}
@@ -498,6 +528,10 @@ function BrowserShell() {
           shieldEnabled={shieldEnabled}
           blockedCount={blockedCount}
           onToggleShield={handleToggleShield}
+          focusBlockerEnabled={focusBlockerEnabled}
+          onToggleFocusBlocker={handleToggleFocusBlocker}
+          onToggleReaderMode={handleToggleReaderMode}
+          onEnterFocusMode={handleToggleDistractionFree}
           space={activeSpace}
           findOpen={findOpen}
           findQuery={findQuery}

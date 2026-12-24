@@ -16,6 +16,7 @@ export function NewTab() {
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
   const [focusRunning, setFocusRunning] = useState(false);
+  const [focusPreset, setFocusPreset] = useState<25 | 50 | 90>(25);
   const [focusSeconds, setFocusSeconds] = useState(25 * 60);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [selectedIdx, setSelectedIdx] = useState(-1);
@@ -158,21 +159,37 @@ export function NewTab() {
             {dateString}
           </div>
           <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/75 border border-black/[0.06] text-[12px] text-[#2c2a3a] tabular-nums shadow-sm">
-            <span className="font-mono font-medium">{formatTimer(focusSeconds)}</span>
+            {([25, 50, 90] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setFocusRunning(false);
+                  setFocusPreset(m);
+                  setFocusSeconds(m * 60);
+                }}
+                className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-medium transition-colors ${
+                  focusPreset === m ? 'bg-[#635bff] text-white' : 'text-[#6c697f] hover:text-[#1f1e2e]'
+                }`}
+              >
+                {m}m
+              </button>
+            ))}
+            <span className="font-mono font-medium pl-1">{formatTimer(focusSeconds)}</span>
             <button
               type="button"
               onClick={() => setFocusRunning((r) => !r)}
               className="p-1 rounded-full hover:bg-black/[0.07] text-[#2c2a3a] transition-colors"
-              title={focusRunning ? 'Pause focus timer' : 'Start 25m focus timer'}
+              title={focusRunning ? 'Pause focus timer' : `Start ${focusPreset}m focus session`}
             >
               {focusRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             </button>
-            {focusSeconds !== 25 * 60 && (
+            {focusSeconds !== focusPreset * 60 && (
               <button
                 type="button"
                 onClick={() => {
                   setFocusRunning(false);
-                  setFocusSeconds(25 * 60);
+                  setFocusSeconds(focusPreset * 60);
                 }}
                 className="p-1 rounded-full hover:bg-black/[0.07] text-[#66637a] transition-colors"
                 title="Reset timer"

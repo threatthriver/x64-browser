@@ -16,6 +16,8 @@ interface X64BrowserBridge {
   setViewportInsets: (insets: { left: number; top: number; right: number; bottom: number }) => void;
   setSearchEngine: (engine: 'google' | 'duckduckgo' | 'bing') => void;
   setShieldEnabled: (enabled: boolean) => void;
+  setFocusBlocker: (enabled: boolean, customDomains?: string[]) => void;
+  toggleReaderMode: (tabId: string) => void;
   toggleSplitView: (secondTabId?: string | null) => void;
   closeSplitView: () => void;
   swapSplitView: () => void;

@@ -28,6 +28,10 @@ import {
   Layers,
   Terminal,
   BookOpen,
+  FileText,
+  Focus,
+  ShieldAlert,
+  FolderKanban,
 } from 'lucide-react';
 import type { Tab } from '../stores/useTabStore';
 import { ARC_SPACES, type ArcSpace, useSettingsStore } from '../stores/useSettingsStore';
@@ -61,6 +65,10 @@ interface ArcSidebarProps {
   shieldEnabled: boolean;
   blockedCount: number;
   onToggleShield: () => void;
+  focusBlockerEnabled: boolean;
+  onToggleFocusBlocker: () => void;
+  onToggleReaderMode: () => void;
+  onEnterFocusMode: () => void;
   space: ArcSpace;
   findOpen: boolean;
   findQuery: string;
@@ -112,6 +120,10 @@ export function ArcSidebar({
   shieldEnabled,
   blockedCount,
   onToggleShield,
+  focusBlockerEnabled,
+  onToggleFocusBlocker,
+  onToggleReaderMode,
+  onEnterFocusMode,
   space,
   findOpen,
   findQuery,
@@ -145,7 +157,24 @@ export function ArcSidebar({
   const [favName, setFavName] = useState('');
   const [favUrl, setFavUrl] = useState('');
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [quickNote, setQuickNote] = useState(() => {
+    try {
+      return localStorage.getItem('oxpid-quick-notes') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [autoGroup, setAutoGroup] = useState(false);
   const findRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('oxpid-quick-notes', quickNote);
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [quickNote]);
 
   const { settings, updateSettings } = useSettingsStore();
   const { bookmarks } = useBookmarkStore();
@@ -186,6 +215,22 @@ export function ArcSidebar({
   const pinnedTabs = tabs.filter((t) => t.pinned);
   const regularTabs = tabs.filter((t) => !t.pinned);
   const SpaceIcon = SPACE_ICONS[space.id];
+
+  const categorizeTab = (tab: Tab): string => {
+    const raw = (tab.url || '').toLowerCase();
+    if (/github\.com|localhost|stackoverflow\.com|gitlab\.com|vercel\.com|netlify\.app/.test(raw)) return 'Dev';
+    if (/docs\.|developer\.mozilla|wikipedia\.org|notion\.so|medium\.com/.test(raw)) return 'Docs';
+    if (/youtube\.com|vimeo\.com|twitch\.tv|netflix\.com/.test(raw)) return 'Video';
+    if (/reddit\.com|x\.com|twitter\.com|instagram\.com|linkedin\.com/.test(raw)) return 'Social';
+    return 'Web';
+  };
+
+  const groupedTabs = regularTabs.reduce<Record<string, Tab[]>>((acc, tab) => {
+    const key = categorizeTab(tab);
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(tab);
+    return acc;
+  }, {});
 
   const renderTabRow = (tab: Tab) => {
     const isActive = tab.id === activeTabId;
@@ -462,9 +507,21 @@ export function ArcSidebar({
       </div>
 
       {/* Space Header */}
-      <div className="flex items-center gap-1.5 px-1.5 mb-2">
-        <SpaceIcon className="w-3.5 h-3.5 text-[#6c697f]" strokeWidth={2.2} />
-        <span className="text-[12px] font-semibold text-[#6c697f]">{space.name}</span>
+      <div className="flex items-center justify-between px-1.5 mb-2">
+        <div className="flex items-center gap-1.5">
+          <SpaceIcon className="w-3.5 h-3.5 text-[#6c697f]" strokeWidth={2.2} />
+          <span className="text-[12px] font-semibold text-[#6c697f]">{space.name}</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAutoGroup((v) => !v)}
+          className={`p-1 rounded-md transition-colors ${
+            autoGroup ? 'bg-black/[0.09] text-[#1f1e2e]' : 'text-[#7c7992] hover:bg-black/[0.06]'
+          }`}
+          title={autoGroup ? 'Ungroup tabs' : 'Smart auto-group tabs by subject'}
+        >
+          <FolderKanban className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       {/* Pinned Tabs */}
@@ -486,10 +543,45 @@ export function ArcSidebar({
         </button>
       </div>
 
-      {/* Vertical Tabs List */}
+      {/* Vertical Tabs List (flat or Smart Auto-Grouped by subject) */}
       <div className="flex-1 overflow-y-auto no-scrollbar flex flex-col gap-1 pr-0.5">
-        {regularTabs.map(renderTabRow)}
+        {autoGroup
+          ? Object.entries(groupedTabs).map(([groupName, groupList]) => (
+              <div key={groupName} className="mb-1.5">
+                <div className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#7c7992]">
+                  {groupName} · {groupList.length}
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  {groupList.map(renderTabRow)}
+                </div>
+              </div>
+            ))
+          : regularTabs.map(renderTabRow)}
       </div>
+
+      {/* Local-First Quick Notes Drawer */}
+      {notesOpen && (
+        <div className="mb-2 p-2.5 rounded-2xl bg-white/95 shadow-lg ring-1 ring-black/[0.07] animate-slide-down">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] font-semibold text-[#2c2a3a] flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-[#635bff]" /> Quick Notes
+            </span>
+            <button
+              type="button"
+              onClick={() => setNotesOpen(false)}
+              className="text-[#7c7992] hover:text-[#1f1e2e]"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <textarea
+            value={quickNote}
+            onChange={(e) => setQuickNote(e.target.value)}
+            placeholder="Jot down study notes, links, or ideas… (saved locally)"
+            className="w-full h-[110px] resize-none rounded-xl bg-black/[0.035] p-2.5 text-[12px] text-[#1f1e2e] placeholder-[#8b88a0] outline-none"
+          />
+        </div>
+      )}
 
       {/* Inline Add Favorite Form (when opened from + menu) */}
       {addingFav && (
@@ -600,6 +692,55 @@ export function ArcSidebar({
             <Columns2 className="w-4 h-4 text-[#555269]" strokeWidth={1.9} />
             <span className="flex-1 text-left">{splitTabId ? 'Close Split View' : 'New Split View'}</span>
             <kbd className="text-[11px] font-mono text-[#7c7992]">⌘\</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onToggleReaderMode();
+              setPlusMenuOpen(false);
+            }}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-[12px] text-[13px] font-medium text-[#2c2a3a] hover:bg-black/[0.05] transition-colors"
+          >
+            <BookOpen className="w-4 h-4 text-[#555269]" strokeWidth={1.9} />
+            <span className="flex-1 text-left">Reading Mode</span>
+            <kbd className="text-[11px] font-mono text-[#7c7992]">⌥⌘R</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onEnterFocusMode();
+              setPlusMenuOpen(false);
+            }}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-[12px] text-[13px] font-medium text-[#2c2a3a] hover:bg-black/[0.05] transition-colors"
+          >
+            <Focus className="w-4 h-4 text-[#555269]" strokeWidth={1.9} />
+            <span className="flex-1 text-left">Distraction-Free</span>
+            <kbd className="text-[11px] font-mono text-[#7c7992]">⇧⌘D</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onToggleFocusBlocker();
+              setPlusMenuOpen(false);
+            }}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-[12px] text-[13px] font-medium text-[#2c2a3a] hover:bg-black/[0.05] transition-colors"
+          >
+            <ShieldAlert className={`w-4 h-4 ${focusBlockerEnabled ? 'text-rose-500' : 'text-[#555269]'}`} strokeWidth={1.9} />
+            <span className="flex-1 text-left">Focus Blocker</span>
+            <span className={`text-[10.5px] font-semibold ${focusBlockerEnabled ? 'text-rose-500' : 'text-[#6c697f]'}`}>
+              {focusBlockerEnabled ? 'ON' : 'Off'}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setNotesOpen((v) => !v);
+              setPlusMenuOpen(false);
+            }}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-[12px] text-[13px] font-medium text-[#2c2a3a] hover:bg-black/[0.05] transition-colors"
+          >
+            <FileText className="w-4 h-4 text-[#555269]" strokeWidth={1.9} />
+            <span className="flex-1 text-left">Quick Notes</span>
           </button>
           <button
             type="button"

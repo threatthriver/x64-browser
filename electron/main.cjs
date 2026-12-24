@@ -56,6 +56,17 @@ let viewportInsets = { left: 264, top: 10, right: 10, bottom: 10 };
 let searchEngine = 'duckduckgo';
 let shieldEnabled = true;
 let blockedCount = 0;
+let focusBlockerEnabled = false;
+let focusBlockedDomains = [
+  'youtube.com',
+  'reddit.com',
+  'x.com',
+  'twitter.com',
+  'instagram.com',
+  'tiktok.com',
+  'facebook.com',
+  'netflix.com',
+];
 
 const BLOCKED_HOST_PATTERNS = [
   'doubleclick.net',
@@ -683,8 +694,43 @@ function closeTab(tabId) {
   }
 }
 
+function isFocusBlocked(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return focusBlockedDomains.some((d) => host === d || host.endsWith(`.${d}`));
+  } catch {
+    return false;
+  }
+}
+
+function buildFocusBlockPage(blockedUrl) {
+  const html = `<!doctype html>
+<html><head><meta charset="utf-8"><title>Stay Focused — OXPID</title>
+<style>
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+         background:linear-gradient(145deg,#d7d5ee,#e8e6f6,#f6dce6);
+         color:#1f1e2e; height:100vh; display:flex; align-items:center; justify-content:center; }
+  .card { max-width:440px; padding:36px; border-radius:26px; background:rgba(255,255,255,.88);
+          box-shadow:0 20px 60px rgba(31,30,46,.14); text-align:center; }
+  h1 { font-size:26px; margin:0 0 8px; letter-spacing:-.02em; }
+  p { font-size:13.5px; color:#5b5870; margin:0 0 18px; word-break:break-word; }
+  .pill { display:inline-block; padding:6px 14px; border-radius:999px; background:#ecebff; color:#4f46e5;
+          font-size:12px; font-weight:600; }
+</style></head>
+<body><div class="card">
+  <h1>Stay Focused</h1>
+  <p>OXPID Focus Blocker paused access to:<br><strong>${escapeHtml(blockedUrl)}</strong></p>
+  <span class="pill">Disable Focus Blocker in the sidebar + menu</span>
+</div></body></html>`;
+  return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+}
+
 function attachPrivacyShield(ses) {
   ses.webRequest.onBeforeRequest((details, callback) => {
+    if (focusBlockerEnabled && details.resourceType === 'mainFrame' && details.url && isFocusBlocked(details.url)) {
+      callback({ redirectURL: buildFocusBlockPage(details.url) });
+      return;
+    }
     if (shieldEnabled && details.url && isBlockedTracker(details.url)) {
       blockedCount += 1;
       emitShieldState();
@@ -815,6 +861,60 @@ ipcMain.on('set-muted', (_e, tabId, muted) => {
 ipcMain.on('set-shield-enabled', (_e, enabled) => {
   shieldEnabled = Boolean(enabled);
   emitShieldState(true);
+});
+
+ipcMain.on('set-focus-blocker', (_e, enabled, customDomains) => {
+  focusBlockerEnabled = Boolean(enabled);
+  if (Array.isArray(customDomains) && customDomains.length > 0) {
+    focusBlockedDomains = customDomains.map((d) => String(d).toLowerCase().trim()).filter(Boolean);
+  }
+  sendToChrome('focus-blocker-updated', { enabled: focusBlockerEnabled, domains: focusBlockedDomains });
+});
+
+ipcMain.on('toggle-reader-mode', async (_e, tabId) => {
+  const tab = tabs.get(tabId);
+  if (!tab) return;
+  const wc = tab.view.webContents;
+  if (wc.getURL().startsWith('data:text/html')) {
+    if (wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+    return;
+  }
+  try {
+    const article = await wc.executeJavaScript(`(() => {
+      const title = document.title || '';
+      const root = document.querySelector('article, main, [role="main"]') || document.body;
+      const blocks = Array.from(root.querySelectorAll('h1,h2,h3,p,blockquote,li'))
+        .map(el => ({ tag: el.tagName.toLowerCase(), text: (el.innerText || '').trim() }))
+        .filter(b => b.text.length > 20)
+        .slice(0, 120);
+      return { title, blocks, url: location.href };
+    })()`);
+    const bodyHtml = (article.blocks || [])
+      .map((b) => `<${b.tag}>${escapeHtml(b.text)}</${b.tag}>`)
+      .join('\n');
+    const html = `<!doctype html>
+<html><head><meta charset="utf-8"><title>${escapeHtml(article.title)} — Reader</title>
+<style>
+  body { margin:0; padding:56px 24px 96px; background:#faf7f2; color:#23201b;
+         font-family:Georgia,'Iowan Old Style',serif; line-height:1.75; }
+  main { max-width:680px; margin:0 auto; }
+  .meta { font-family:-apple-system,sans-serif; font-size:12px; color:#80796c; margin-bottom:28px; }
+  h1 { font-size:32px; line-height:1.25; margin:0 0 18px; letter-spacing:-.02em; }
+  h2 { font-size:22px; margin:32px 0 10px; }
+  h3 { font-size:18px; margin:24px 0 8px; }
+  p, li { font-size:18px; margin:0 0 16px; }
+  blockquote { border-left:3px solid #635bff; padding-left:16px; color:#544f46; margin:20px 0; font-style:italic; }
+  a { color:#635bff; font-family:-apple-system,sans-serif; font-size:12px; text-decoration:none; }
+</style></head>
+<body><main>
+  <div class="meta">OXPID Reader Mode · <a href="${escapeHtml(article.url)}">View Original</a></div>
+  <h1>${escapeHtml(article.title)}</h1>
+  ${bodyHtml || '<p>No readable article text found on this page.</p>'}
+</main></body></html>`;
+    wc.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  } catch (err) {
+    console.error('[ReaderMode]', err);
+  }
 });
 
 ipcMain.on('toggle-split-view', (_e, secondTabId) => {
