@@ -1,7 +1,7 @@
 const { app, BrowserWindow, WebContentsView, Menu, dialog, clipboard, shell, session, ipcMain } = require('electron');
 const path = require('path');
 
-app.setName('X64 Browser');
+app.setName('OXPID Browser');
 
 // Chromium / V8 engine tuning for lower background overhead & smoother Apple Silicon rendering
 app.commandLine.appendSwitch('enable-gpu-rasterization');
@@ -682,7 +682,7 @@ function createWindow() {
     height: 820,
     minWidth: 720,
     minHeight: 480,
-    title: 'X64 Browser',
+    title: 'OXPID Browser',
     frame: false,
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 16, y: 16 },
@@ -1027,7 +1027,7 @@ ipcMain.on('show-more-menu', (_e, payload = {}) => {
       click: () => {
         dialog.showMessageBox(mainWindow, {
           type: 'info',
-          title: 'X64 Browser Shortcuts',
+          title: 'OXPID Browser Shortcuts',
           message: 'Keyboard Shortcuts',
           detail: [
             '⌘T — New Tab',
@@ -1065,7 +1065,7 @@ ipcMain.on('show-more-menu', (_e, payload = {}) => {
         ];
         dialog.showMessageBox(mainWindow, {
           type: 'info',
-          title: 'X64 Engine Status',
+          title: 'OXPID Engine Status',
           message: 'Engine & Memory Status',
           detail: lines.join('\n'),
         });

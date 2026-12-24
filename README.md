@@ -1,6 +1,6 @@
 <div align="center">
 
-# X64 Browser
+# OXPID Browser
 
 **An Arc & Zen–inspired, privacy-first desktop browser built with Electron, React 19, TypeScript, and Tailwind v4.**
 
@@ -18,7 +18,7 @@
 
 ## ✨ Highlights
 
-X64 Browser combines the calm, pastel frosted **Arc Browser** aesthetic with **Zen Browser's** multitasking workflows — running on Chromium for full modern web compatibility.
+OXPID Browser combines the calm, pastel frosted **Arc Browser** aesthetic with **Zen Browser's** multitasking workflows — running on Chromium for full modern web compatibility.
 
 ### 🌈 Design & Onboarding
 - **Soft Pastel Frosted Spaces** — Switch effortlessly between **Personal** (lavender), **Work** (peach), and **Build** (sage) with matching framed rounded viewports (`WebContentsView`).
@@ -119,6 +119,7 @@ x64-browser/
 
 - **Strict Renderer Isolation:** `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true` on both the main chrome window and every webpage `WebContentsView`, communicating exclusively through a whitelisted `contextBridge`.
 - **Engine Tuning:** Enables `enable-gpu-rasterization`, `enable-zero-copy`, and `ignore-gpu-blocklist`; disables unused Chromium background features (`TranslateUI`, `MediaRouter`, `AutofillServerCommunication`, `OptimizationHints`).
+- **Chunk-Split Production Build:** Splits `react-vendor` (`react`, `react-dom`, `zustand`) and `icons` (`lucide-react`) from app code with `esbuild` minification, `esnext` target, and `cssCodeSplit`.
 - **Lightweight Tabs:** Enables `backgroundThrottling: true`, `spellcheck: false`, and `v8CacheOptions: 'bypassHeatCheck'` for fast repeat loads.
 - **Cached Privacy Shield:** Bounded hostname lookup cache (`Map`) + `300ms` coalesced IPC updates keep ad-heavy pages responsive.
 - **Live Metrics:** Inspect open tabs, active partitions, processes, blocked trackers, and total working-set RAM via **Menu → Engine & Memory Info…**.

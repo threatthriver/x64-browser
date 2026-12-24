@@ -1,10 +1,10 @@
 {
-  "name": "x64-browser",
+  "name": "oxpid-browser",
   "private": true,
-  "version": "0.1.0",
-  "description": "A high-performance, privacy-focused web browser for macOS and Windows built with Electron",
+  "version": "1.0.0",
+  "description": "OXPID Browser — An Arc & Zen inspired, privacy-first desktop browser built with Electron, React 19, TypeScript, and Tailwind v4",
   "main": "electron/main.cjs",
-  "author": "X64 Browser Team",
+  "author": "OXPID Browser Team",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -35,8 +35,8 @@
     "wait-on": "^9.5.1"
   },
   "build": {
-    "appId": "com.x64browser.app",
-    "productName": "X64 Browser",
+    "appId": "com.oxpid.browser",
+    "productName": "OXPID Browser",
     "directories": {
       "output": "release"
     },

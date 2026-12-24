@@ -107,7 +107,7 @@ export function Onboarding({ shieldEnabled, onToggleShield, onComplete }: Onboar
                   <span className="w-2.5 h-2.5 rounded-full bg-white/20" />
                 </div>
                 <div className="px-2.5 py-1.5 rounded-lg bg-white/15 text-[11px] text-white/85 mb-2.5 truncate">
-                  x64browser.dev
+                  oxpid.dev
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 mb-2.5">
                   <div className="h-9 rounded-lg bg-white/15 flex items-center justify-center"><Globe className="w-4 h-4 text-white/90" /></div>

@@ -1,7 +1,7 @@
 import { Minus, Square, X, Copy, Globe } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
-export function TitleBar({ title = 'X64 Browser' }: { title?: string }) {
+export function TitleBar({ title = 'OXPID Browser' }: { title?: string }) {
   const [isMaximized, setIsMaximized] = useState(false);
   const isMac = window.x64Browser?.platform === 'darwin' || navigator.userAgent.includes('Mac');
 

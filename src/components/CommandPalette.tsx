@@ -400,7 +400,7 @@ export function CommandPalette() {
         {/* Subtle Footer */}
         <div className="px-4 py-2 border-t border-white/[0.07] bg-white/[0.02] flex items-center justify-between text-[10.5px] text-white/35">
           <span>↑↓ Navigate · ↵ Open · Esc Close</span>
-          <span>X64 Command Bar</span>
+          <span>OXPID Command Bar</span>
         </div>
       </div>
     </div>

@@ -537,7 +537,7 @@ function BrowserShell() {
             <PanelLeftOpen className="w-4 h-4" strokeWidth={1.8} />
           </button>
           <span className="ml-2 text-[11.5px] font-medium text-[#555269] truncate">
-            {activeTab?.title || 'X64 Browser'}
+            {activeTab?.title || 'OXPID Browser'}
           </span>
         </div>
       )}
