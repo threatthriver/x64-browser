@@ -768,6 +768,30 @@ ipcMain.on('open-command-palette', (_e, payload) => {
 
 ipcMain.on('close-command-palette', () => closeCommandPalette());
 
+ipcMain.handle('get-suggestions', async (_e, query) => {
+  const q = String(query || '').trim();
+  if (q.length < 2) return [];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1800);
+  try {
+    const endpoint =
+      searchEngine === 'duckduckgo'
+        ? `https://duckduckgo.com/ac/?q=${encodeURIComponent(q)}&type=list`
+        : `https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(q)}`;
+    const res = await fetch(endpoint, { signal: controller.signal });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (Array.isArray(data) && Array.isArray(data[1])) {
+      return data[1].filter((s) => typeof s === 'string').slice(0, 6);
+    }
+    return [];
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
 ipcMain.on('command-execute', (_e, cmd = {}) => {
   closeCommandPalette();
   switch (cmd.type) {

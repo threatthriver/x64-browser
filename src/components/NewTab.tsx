@@ -17,6 +17,9 @@ export function NewTab() {
   const [newUrl, setNewUrl] = useState('');
   const [focusRunning, setFocusRunning] = useState(false);
   const [focusSeconds, setFocusSeconds] = useState(25 * 60);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [selectedIdx, setSelectedIdx] = useState(-1);
+  const [showSuggest, setShowSuggest] = useState(false);
 
   const { settings } = useSettingsStore();
   const { favorites, addFavorite, removeFavorite } = useFavoritesStore();
@@ -63,11 +66,9 @@ export function NewTab() {
     return `${m}:${s}`;
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-
-    let url = searchQuery.trim();
+  const navigateQuery = (raw: string) => {
+    let url = raw.trim();
+    if (!url) return;
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
       if (url.includes('.') && !url.includes(' ')) {
         url = `https://${url}`;
@@ -82,6 +83,48 @@ export function NewTab() {
       }
     }
     window.location.href = url;
+  };
+
+  // Live autocomplete suggestions via JSONP (works inside sandboxed WebContentsView with zero CORS!)
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2 || (q.includes('.') && !q.includes(' '))) {
+      setSuggestions([]);
+      setSelectedIdx(-1);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const cbName = `__x64sug_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+      const script = document.createElement('script');
+      const cleanup = () => {
+        delete (window as unknown as Record<string, unknown>)[cbName];
+        script.remove();
+      };
+      (window as unknown as Record<string, unknown>)[cbName] = (payload: unknown) => {
+        if (!cancelled && Array.isArray(payload) && Array.isArray(payload[1])) {
+          setSuggestions(payload[1].filter((x): x is string => typeof x === 'string').slice(0, 6));
+          setSelectedIdx(-1);
+        }
+        cleanup();
+      };
+      script.onerror = cleanup;
+      script.src = `https://suggestqueries.google.com/complete/search?client=firefox&q=${encodeURIComponent(q)}&callback=${cbName}`;
+      document.head.appendChild(script);
+    }, 140);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [searchQuery]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedIdx >= 0 && suggestions[selectedIdx]) {
+      navigateQuery(suggestions[selectedIdx]);
+    } else {
+      navigateQuery(searchQuery);
+    }
   };
 
   const hour = now.getHours();
@@ -146,7 +189,7 @@ export function NewTab() {
           </div>
         </div>
 
-        <form onSubmit={handleSearch} className="w-full max-w-[540px]">
+        <form onSubmit={handleSearch} className="w-full max-w-[540px] relative z-30">
           <div className="relative group">
             <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center z-10 pointer-events-none">
               <Search className="w-[18px] h-[18px] text-white/40 group-focus-within:text-white/80 transition-colors" strokeWidth={2} />
@@ -154,11 +197,52 @@ export function NewTab() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => setShowSuggest(true)}
+              onBlur={() => window.setTimeout(() => setShowSuggest(false), 160)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setShowSuggest(true);
+              }}
+              onKeyDown={(e) => {
+                if (!suggestions.length) return;
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setSelectedIdx((i) => Math.min(suggestions.length - 1, i + 1));
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setSelectedIdx((i) => Math.max(-1, i - 1));
+                } else if (e.key === 'Escape') {
+                  setShowSuggest(false);
+                }
+              }}
               placeholder={`Search with ${activeEngine === 'duckduckgo' ? 'DuckDuckGo' : activeEngine === 'bing' ? 'Bing' : 'Google'} or enter URL`}
               className="w-full pl-12 pr-5 py-[14px] rounded-2xl bg-white/[0.08] text-white text-[14.5px] border border-white/[0.09] shadow-xl outline-none placeholder-white/40 transition-all duration-200 focus:bg-white/[0.12] focus:border-white/25 hover:bg-white/[0.10]"
               autoFocus
             />
+
+            {showSuggest && suggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-[calc(100%+8px)] rounded-2xl bg-[#181822]/95 backdrop-blur-2xl border border-white/[0.14] shadow-[0_20px_50px_rgba(0,0,0,0.55)] p-1.5 flex flex-col gap-0.5 animate-slide-down">
+                {suggestions.map((sug, idx) => (
+                  <button
+                    key={sug}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      navigateQuery(sug);
+                    }}
+                    onMouseEnter={() => setSelectedIdx(idx)}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-[13.5px] transition-colors ${
+                      idx === selectedIdx
+                        ? 'bg-white/[0.14] text-white'
+                        : 'text-white/75 hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    <Search className="w-3.5 h-3.5 text-white/45 flex-shrink-0" />
+                    <span className="truncate">{sug}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </form>
 

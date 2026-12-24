@@ -53,6 +53,7 @@ export function CommandPalette() {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [data, setData] = useState<PalettePayload>({});
+  const [webSuggestions, setWebSuggestions] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -76,6 +77,26 @@ export function CommandPalette() {
     requestAnimationFrame(() => inputRef.current?.focus());
     return () => off();
   }, []);
+
+  // Fetch live web search suggestions (debounced)
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2 || (q.includes('.') && !q.includes(' '))) {
+      setWebSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const api = window.x64Browser;
+      if (!api?.getSuggestions) return;
+      const list = await api.getSuggestions(q);
+      if (!cancelled) setWebSuggestions(Array.isArray(list) ? list : []);
+    }, 120);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [query]);
 
   const searchEngine = data.searchEngine || 'duckduckgo';
   const engineLabel =
@@ -114,6 +135,19 @@ export function CommandPalette() {
         icon: <Plus className="w-4 h-4 text-emerald-300" />,
         run: () => api?.executeCommand({ type: 'new-tab', value: targetUrl }),
       });
+
+      if (!looksLikeUrl && webSuggestions.length > 0) {
+        for (const s of webSuggestions) {
+          if (s.toLowerCase() === ql) continue;
+          result.push({
+            id: `sug-${s}`,
+            group: 'Suggestions',
+            title: s,
+            icon: <Search className="w-3.5 h-3.5 text-white/50" />,
+            run: () => api?.executeCommand({ type: 'navigate', value: s }),
+          });
+        }
+      }
     }
 
     // 2. Open Tabs
@@ -265,7 +299,7 @@ export function CommandPalette() {
       : actions.slice(0, 4);
 
     return [...result, ...matchingActions];
-  }, [query, data, engineLabel]);
+  }, [query, data, engineLabel, webSuggestions]);
 
   useEffect(() => {
     setSelectedIndex(0);
