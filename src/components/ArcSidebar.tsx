@@ -328,7 +328,7 @@ export function ArcSidebar({
   };
 
   return (
-    <aside className="w-[252px] h-full flex flex-col px-3 pt-2.5 pb-3 select-none text-[var(--color-browser-text)] flex-shrink-0">
+    <aside className="w-[264px] h-full flex flex-col px-3 pt-2.5 pb-3 select-none text-[var(--color-browser-text)] flex-shrink-0">
       {/* Top Drag Bar: Space for macOS traffic lights + nav buttons */}
       <div
         className="h-[34px] flex items-center justify-end gap-0.5 mb-2"

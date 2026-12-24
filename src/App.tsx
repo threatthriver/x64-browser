@@ -10,7 +10,7 @@ import { useHistoryStore } from './stores/useHistoryStore';
 import { useFavoritesStore } from './stores/useFavoritesStore';
 import './index.css';
 
-const SIDEBAR_WIDTH = 252;
+const SIDEBAR_WIDTH = 264;
 const FRAME_INSET = 10;
 
 function BrowserShell() {

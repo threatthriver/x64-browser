@@ -22,8 +22,20 @@ export function NewTab() {
   const { favorites, addFavorite, removeFavorite } = useFavoritesStore();
   const { history } = useHistoryStore();
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const engineParam = urlParams.get('engine');
+  const activeEngine: 'google' | 'duckduckgo' | 'bing' =
+    engineParam === 'google' || engineParam === 'duckduckgo' || engineParam === 'bing'
+      ? engineParam
+      : settings.searchEngine;
+  const spaceParam = urlParams.get('space');
+  const activeSpaceId =
+    spaceParam === 'personal' || spaceParam === 'work' || spaceParam === 'build'
+      ? spaceParam
+      : settings.activeSpaceId;
+
   const activeSpace =
-    ARC_SPACES.find((s) => s.id === settings.activeSpaceId) || ARC_SPACES[0];
+    ARC_SPACES.find((s) => s.id === activeSpaceId) || ARC_SPACES[0];
 
   useEffect(() => {
     setIsLoaded(true);
@@ -62,9 +74,9 @@ export function NewTab() {
       } else {
         const encoded = encodeURIComponent(url);
         url =
-          settings.searchEngine === 'duckduckgo'
+          activeEngine === 'duckduckgo'
             ? `https://duckduckgo.com/?q=${encoded}`
-            : settings.searchEngine === 'bing'
+            : activeEngine === 'bing'
               ? `https://www.bing.com/search?q=${encoded}`
               : `https://www.google.com/search?q=${encoded}`;
       }
@@ -143,7 +155,7 @@ export function NewTab() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search with ${settings.searchEngine === 'duckduckgo' ? 'DuckDuckGo' : settings.searchEngine === 'bing' ? 'Bing' : 'Google'} or enter URL`}
+              placeholder={`Search with ${activeEngine === 'duckduckgo' ? 'DuckDuckGo' : activeEngine === 'bing' ? 'Bing' : 'Google'} or enter URL`}
               className="w-full pl-12 pr-5 py-[14px] rounded-2xl bg-white/[0.08] text-white text-[14.5px] border border-white/[0.09] shadow-xl outline-none placeholder-white/40 transition-all duration-200 focus:bg-white/[0.12] focus:border-white/25 hover:bg-white/[0.10]"
               autoFocus
             />

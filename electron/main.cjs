@@ -14,7 +14,7 @@ app.commandLine.appendSwitch(
 );
 
 const DEV_SERVER_URL = 'http://localhost:5173';
-let viewportInsets = { left: 252, top: 10, right: 10, bottom: 10 };
+let viewportInsets = { left: 264, top: 10, right: 10, bottom: 10 };
 let searchEngine = 'duckduckgo';
 let shieldEnabled = true;
 let blockedCount = 0;
@@ -171,10 +171,10 @@ function layoutActiveView() {
   }
 }
 
-function normalizeUrl(input) {
+function normalizeUrl(input, spaceId = 'personal') {
   const trimmed = (input || '').trim();
   if (!trimmed || trimmed === 'about:blank') {
-    return getAppUrl('?newtab=true');
+    return getAppUrl(`?newtab=true&engine=${encodeURIComponent(searchEngine)}&space=${encodeURIComponent(spaceId)}`);
   }
   if (/^https?:\/\//i.test(trimmed) || /^file:\/\//i.test(trimmed) || /^data:/i.test(trimmed)) {
     return trimmed;
@@ -190,6 +190,22 @@ function sendToChrome(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload);
   }
+}
+
+function refreshOpenNewTabs() {
+  for (const data of tabs.values()) {
+    const wc = data.view.webContents;
+    if (!wc.isDestroyed() && isInternalNewTabUrl(wc.getURL())) {
+      wc.loadURL(getAppUrl(`?newtab=true&engine=${encodeURIComponent(searchEngine)}&space=${encodeURIComponent(data.spaceId)}`));
+    }
+  }
+}
+
+function setActiveSearchEngine(engine) {
+  if (!engine || !SEARCH_URLS[engine]) return;
+  searchEngine = engine;
+  sendToChrome('search-engine-changed', { engine });
+  refreshOpenNewTabs();
 }
 
 function emitShieldState(immediate = false) {
@@ -377,7 +393,7 @@ function createTab(initialUrl = 'about:blank', spaceId = 'personal', attachImmed
     },
   });
 
-  const targetUrl = normalizeUrl(initialUrl);
+  const targetUrl = normalizeUrl(initialUrl, spaceId);
   const isNewTab = !initialUrl || initialUrl === 'about:blank';
 
   const tabData = {
@@ -647,7 +663,7 @@ ipcMain.on('switch-tab', (_e, tabId) => switchTab(tabId));
 ipcMain.on('navigate', (_e, tabId, url) => {
   const tab = tabs.get(tabId);
   if (!tab) return;
-  tab.view.webContents.loadURL(normalizeUrl(url));
+  tab.view.webContents.loadURL(normalizeUrl(url, tab.spaceId));
 });
 
 ipcMain.on('go-back', (_e, tabId) => {
@@ -835,9 +851,7 @@ ipcMain.on('set-viewport-insets', (_e, insets) => {
 });
 
 ipcMain.on('set-search-engine', (_e, engine) => {
-  if (engine && SEARCH_URLS[engine]) {
-    searchEngine = engine;
-  }
+  setActiveSearchEngine(engine);
 });
 
 ipcMain.on('show-more-menu', (_e, payload = {}) => {
@@ -853,7 +867,7 @@ ipcMain.on('show-more-menu', (_e, payload = {}) => {
   const navigateActive = (url) => {
     if (!activeTabId) return;
     const tab = tabs.get(activeTabId);
-    if (tab) tab.view.webContents.loadURL(normalizeUrl(url));
+    if (tab) tab.view.webContents.loadURL(normalizeUrl(url, tab.spaceId));
   };
 
   const setZoomActive = (factor) => {
@@ -891,9 +905,9 @@ ipcMain.on('show-more-menu', (_e, payload = {}) => {
     {
       label: 'Search Engine',
       submenu: [
-        { label: 'DuckDuckGo', type: 'radio', checked: currentEngine === 'duckduckgo', click: () => { searchEngine = 'duckduckgo'; sendToChrome('search-engine-changed', { engine: 'duckduckgo' }); } },
-        { label: 'Google', type: 'radio', checked: currentEngine === 'google', click: () => { searchEngine = 'google'; sendToChrome('search-engine-changed', { engine: 'google' }); } },
-        { label: 'Bing', type: 'radio', checked: currentEngine === 'bing', click: () => { searchEngine = 'bing'; sendToChrome('search-engine-changed', { engine: 'bing' }); } },
+        { label: 'DuckDuckGo', type: 'radio', checked: currentEngine === 'duckduckgo', click: () => setActiveSearchEngine('duckduckgo') },
+        { label: 'Google', type: 'radio', checked: currentEngine === 'google', click: () => setActiveSearchEngine('google') },
+        { label: 'Bing', type: 'radio', checked: currentEngine === 'bing', click: () => setActiveSearchEngine('bing') },
       ],
     },
     { type: 'separator' },
@@ -943,7 +957,7 @@ ipcMain.on('show-more-menu', (_e, payload = {}) => {
       },
     },
     {
-      label: 'Engine & Memory Info…',
+      label: 'Engine && Memory Info…',
       click: () => {
         const metrics = app.getAppMetrics();
         const totalMB = metrics.reduce((sum, m) => sum + (m.memory?.workingSetSize || 0), 0) / 1024;
