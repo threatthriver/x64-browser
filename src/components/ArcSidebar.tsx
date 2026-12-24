@@ -158,6 +158,7 @@ export function ArcSidebar({
   const [favName, setFavName] = useState('');
   const [favUrl, setFavUrl] = useState('');
   const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+  const [downloadsOpen, setDownloadsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [quickNote, setQuickNote] = useState(() => {
     try {
@@ -635,38 +636,67 @@ export function ArcSidebar({
         </form>
       )}
 
-      {/* Downloads Toast */}
-      {downloads.length > 0 && (
-        <div className="mb-2 flex flex-col gap-1.5">
-          {downloads.slice(-2).map((dl) => {
-            const pct = dl.totalBytes > 0 ? Math.min(100, (dl.receivedBytes / dl.totalBytes) * 100) : 0;
-            const done = dl.state === 'completed';
-            return (
-              <div key={dl.id} className="px-2.5 py-2 rounded-xl bg-white/85 shadow-sm ring-1 ring-black/[0.06] text-[11px]">
-                <div className="flex items-center gap-1.5">
-                  <Download className="w-3 h-3 text-[#555269] flex-shrink-0" />
-                  <span className="flex-1 truncate text-[#1f1e2e] font-medium">{dl.filename}</span>
-                  {done && dl.savePath && (
-                    <button type="button" onClick={() => window.x64Browser?.revealInFinder(dl.savePath!)} className="text-[#555269] hover:text-[#1f1e2e]" title="Reveal in Finder">
-                      <FolderOpen className="w-3 h-3" />
+      {/* Downloads Panel (toggled by bottom-left Download button) */}
+      {(downloadsOpen || downloads.some((d) => d.state === 'progressing')) && (
+        <div className="mb-2.5 p-2.5 rounded-[16px] bg-white/95 backdrop-blur-xl shadow-[0_14px_40px_rgba(31,30,46,0.14)] ring-1 ring-black/[0.06] flex flex-col gap-1.5 animate-slide-down">
+          <div className="flex items-center justify-between px-1 pb-0.5">
+            <span className="text-[11.5px] font-semibold text-[#2c2a3a] flex items-center gap-1.5">
+              <Download className="w-3.5 h-3.5 text-[#635bff]" /> Downloads
+            </span>
+            <button
+              type="button"
+              onClick={() => setDownloadsOpen(false)}
+              className="text-[#7c7992] hover:text-[#1f1e2e]"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {downloads.length === 0 ? (
+            <div className="py-3 text-center text-[11.5px] text-[#7c7992]">
+              No downloads yet
+            </div>
+          ) : (
+            downloads.slice(-4).reverse().map((dl) => {
+              const pct = dl.totalBytes > 0 ? Math.min(100, (dl.receivedBytes / dl.totalBytes) * 100) : 0;
+              const done = dl.state === 'completed';
+              return (
+                <div key={dl.id} className="px-2.5 py-2 rounded-xl bg-black/[0.035] text-[11px]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="flex-1 truncate text-[#1f1e2e] font-medium">{dl.filename}</span>
+                    {done && dl.savePath && (
+                      <button
+                        type="button"
+                        onClick={() => window.x64Browser?.revealInFinder(dl.savePath!)}
+                        className="text-[#555269] hover:text-[#1f1e2e]"
+                        title="Reveal in Finder"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onDismissDownload(dl.id)}
+                      className="text-[#7c7992] hover:text-[#1f1e2e]"
+                    >
+                      <X className="w-3 h-3" />
                     </button>
-                  )}
-                  <button type="button" onClick={() => onDismissDownload(dl.id)} className="text-[#7c7992] hover:text-[#1f1e2e]">
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-                <div className="mt-1 flex justify-between text-[10px] text-[#6c697f] tabular-nums">
-                  <span>{done ? 'Complete' : dl.state}</span>
-                  <span>{formatBytes(dl.receivedBytes)}{dl.totalBytes > 0 ? ` / ${formatBytes(dl.totalBytes)}` : ''}</span>
-                </div>
-                {!done && dl.totalBytes > 0 && (
-                  <div className="mt-1 h-[2px] rounded-full bg-black/10 overflow-hidden">
-                    <div className="h-full" style={{ width: `${pct}%`, backgroundColor: space.accent }} />
                   </div>
-                )}
-              </div>
-            );
-          })}
+                  <div className="mt-1 flex justify-between text-[10px] text-[#6c697f] tabular-nums">
+                    <span>{done ? 'Complete' : dl.state}</span>
+                    <span>
+                      {formatBytes(dl.receivedBytes)}
+                      {dl.totalBytes > 0 ? ` / ${formatBytes(dl.totalBytes)}` : ''}
+                    </span>
+                  </div>
+                  {!done && dl.totalBytes > 0 && (
+                    <div className="mt-1 h-[2px] rounded-full bg-black/10 overflow-hidden">
+                      <div className="h-full" style={{ width: `${pct}%`, backgroundColor: space.accent }} />
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
       )}
 
@@ -820,6 +850,17 @@ export function ArcSidebar({
               ))}
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPlusMenuOpen(false);
+              openMoreMenu();
+            }}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-[12px] text-[13px] font-medium text-[#2c2a3a] hover:bg-black/[0.05] transition-colors"
+          >
+            <FolderOpen className="w-4 h-4 text-[#555269]" strokeWidth={1.9} />
+            <span className="flex-1 text-left">More & Settings…</span>
+          </button>
           <div className="my-1 border-t border-black/[0.07]" />
           <button
             type="button"
@@ -836,15 +877,25 @@ export function ArcSidebar({
         </div>
       )}
 
-      {/* Bottom Arc Toolbar: Library, Spaces, + / × Button */}
+      {/* Bottom Arc Toolbar: Downloads, Spaces, + / × Button */}
       <div className="pt-1 flex items-center justify-between px-0.5">
         <button
           type="button"
-          onClick={openMoreMenu}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-[#555269] hover:text-[#1f1e2e] hover:bg-black/[0.06] transition-colors"
-          title="Menu, History & Settings"
+          onClick={() => {
+            setPlusMenuOpen(false);
+            setDownloadsOpen((v) => !v);
+          }}
+          className={`relative w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+            downloadsOpen
+              ? 'bg-black/[0.10] text-[#1f1e2e]'
+              : 'text-[#555269] hover:text-[#1f1e2e] hover:bg-black/[0.06]'
+          }`}
+          title="Downloads"
         >
-          <BookOpen className="w-4 h-4" strokeWidth={1.9} />
+          <Download className="w-4 h-4" strokeWidth={1.9} />
+          {downloads.some((d) => d.state === 'progressing') && (
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#635bff]" />
+          )}
         </button>
 
         <div className="flex items-center gap-1">
