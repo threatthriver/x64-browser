@@ -90,7 +90,7 @@ interface ArcSidebarProps {
   onCloseTab: (tabId: string) => void;
   onTogglePin: (tabId: string) => void;
   onToggleMute: (tabId: string) => void;
-  onOpenCommandPalette: () => void;
+  onOpenCommandPalette: (mode?: 'navigate' | 'new-tab') => void;
   onToggleBookmark: () => void;
   isBookmarked: boolean;
 }
@@ -404,7 +404,7 @@ export function ArcSidebar({
       {/* Arc Frosted URL Pill */}
       <button
         type="button"
-        onClick={onOpenCommandPalette}
+        onClick={() => onOpenCommandPalette('navigate')}
         className="relative w-full flex items-center gap-2 px-3 py-2 mb-2.5 rounded-[11px] bg-black/[0.055] hover:bg-black/[0.085] transition-colors text-left overflow-hidden"
         title="Search or enter URL (⌘L / ⌘K)"
       >
@@ -546,11 +546,11 @@ export function ArcSidebar({
         </div>
       )}
 
-      {/* Subtle Arc Separator + New Tab */}
+      {/* Subtle Arc Separator + Zen New Tab Search */}
       <div className="border-t border-black/[0.06] pt-2 mb-1">
         <button
           type="button"
-          onClick={() => onNewTab('about:blank')}
+          onClick={() => onOpenCommandPalette('new-tab')}
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] text-[12.5px] font-medium text-[#6c697f] hover:text-[#1f1e2e] hover:bg-black/[0.05] transition-colors"
         >
           <Plus className="w-4 h-4" strokeWidth={2} />

@@ -23,6 +23,7 @@ interface X64BrowserBridge {
   swapSplitView: () => void;
   openGlance: (url: string, spaceId?: string) => void;
   openCommandPalette: (payload?: {
+    mode?: 'navigate' | 'new-tab';
     currentUrl?: string;
     tabs?: { id: string; title: string; url: string; spaceId: string }[];
     bookmarks?: { title: string; url: string }[];

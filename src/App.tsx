@@ -139,8 +139,9 @@ function BrowserShell() {
     window.x64Browser?.swapSplitView();
   }, []);
 
-  const handleOpenCommandPalette = useCallback(() => {
+  const handleOpenCommandPalette = useCallback((mode: 'navigate' | 'new-tab' = 'navigate') => {
     window.x64Browser?.openCommandPalette({
+      mode,
       currentUrl: useTabStore.getState().tabs.find((t) => t.id === useTabStore.getState().activeTabId)?.url || '',
       bookmarks: bookmarks.map((b) => ({ title: b.title, url: b.url })),
       favorites: favorites.map((f) => ({ name: f.name, url: f.url })),
@@ -436,7 +437,7 @@ function BrowserShell() {
           case 't':
             e.preventDefault();
             if (e.shiftKey) handleReopenClosedTab();
-            else handleCreateTab('about:blank');
+            else handleOpenCommandPalette('new-tab');
             break;
           case 'w':
             e.preventDefault();
