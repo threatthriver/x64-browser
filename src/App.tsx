@@ -3,6 +3,7 @@ import { PanelLeftOpen } from 'lucide-react';
 import { ArcSidebar, type ActiveDownload } from './components/ArcSidebar';
 import { NewTab } from './components/NewTab';
 import { CommandPalette } from './components/CommandPalette';
+import { Onboarding } from './components/Onboarding';
 import { useTabStore, type Tab } from './stores/useTabStore';
 import { ARC_SPACES, type ArcSpace, useSettingsStore } from './stores/useSettingsStore';
 import { useBookmarkStore } from './stores/useBookmarkStore';
@@ -33,6 +34,7 @@ function BrowserShell() {
   const [shieldEnabled, setShieldEnabled] = useState(true);
   const [blockedCount, setBlockedCount] = useState(0);
   const [splitTabId, setSplitTabId] = useState<string | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(!settings.hasCompletedOnboarding);
 
   const activeSpaceIdRef = useRef(settings.activeSpaceId);
   activeSpaceIdRef.current = settings.activeSpaceId;
@@ -44,6 +46,11 @@ function BrowserShell() {
     () => tabs.filter((t) => t.spaceId === settings.activeSpaceId),
     [tabs, settings.activeSpaceId]
   );
+
+  // Hide native WebContentsViews whenever full-screen Onboarding is open
+  useEffect(() => {
+    window.x64Browser?.setViewsVisible(!showOnboarding);
+  }, [showOnboarding]);
 
   // Sync Arc framed viewport insets to Electron WebContentsView
   useEffect(() => {
@@ -242,6 +249,7 @@ function BrowserShell() {
     const offTriggerFind = api.on('trigger-find', () => handleOpenFind());
     const offTriggerReopen = api.on('trigger-reopen-tab', () => handleReopenClosedTab());
     const offTriggerDup = api.on('trigger-duplicate-tab', () => handleDuplicateTab());
+    const offOnboarding = api.on('trigger-onboarding', () => setShowOnboarding(true));
 
     const offCommandExec = api.on('command-palette-execute', (cmd) => {
       if (!cmd) return;
@@ -281,6 +289,7 @@ function BrowserShell() {
       offTriggerFind();
       offTriggerReopen();
       offTriggerDup();
+      offOnboarding();
       offCommandExec();
       offShield();
       offSplit();
@@ -537,6 +546,17 @@ function BrowserShell() {
       <div className={`flex-1 ${sidebarOpen ? 'p-[10px] pl-0' : 'pt-[38px]'}`}>
         <div className={`w-full h-full bg-white ${sidebarOpen ? 'rounded-[10px] ring-1 ring-black/[0.08] shadow-[0_6px_28px_rgba(31,30,46,0.12)]' : ''}`} />
       </div>
+
+      {showOnboarding && (
+        <Onboarding
+          shieldEnabled={shieldEnabled}
+          onToggleShield={handleToggleShield}
+          onComplete={() => {
+            updateSettings({ hasCompletedOnboarding: true });
+            setShowOnboarding(false);
+          }}
+        />
+      )}
     </div>
   );
 }

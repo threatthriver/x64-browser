@@ -43,6 +43,7 @@ interface Settings {
   homepage: string;
   showBookmarksBar: boolean;
   activeSpaceId: ArcSpace['id'];
+  hasCompletedOnboarding: boolean;
 }
 
 interface SettingsState {
@@ -59,6 +60,7 @@ export const useSettingsStore = create<SettingsState>()(
         homepage: 'about:blank',
         showBookmarksBar: true,
         activeSpaceId: 'personal',
+        hasCompletedOnboarding: false,
       },
       updateSettings: (updates) => {
         set((state) => ({

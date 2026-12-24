@@ -30,6 +30,7 @@ interface X64BrowserBridge {
   }) => void;
   closeCommandPalette: () => void;
   executeCommand: (cmd: { type: string; value?: string; tabId?: string; spaceId?: string }) => void;
+  setViewsVisible: (visible: boolean) => void;
   getSuggestions: (query: string) => Promise<string[]>;
   findInPage: (tabId: string, text: string, options?: { forward?: boolean; findNext?: boolean; matchCase?: boolean }) => void;
   stopFindInPage: (tabId: string) => void;

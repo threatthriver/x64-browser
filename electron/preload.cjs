@@ -21,6 +21,7 @@ const VALID_CHANNELS = new Set([
   'trigger-duplicate-tab',
   'command-palette-data',
   'command-palette-execute',
+  'trigger-onboarding',
   'window-maximized',
   'window-unmaximized',
 ]);
@@ -48,6 +49,7 @@ contextBridge.exposeInMainWorld('x64Browser', {
   openCommandPalette: (payload) => ipcRenderer.send('open-command-palette', payload),
   closeCommandPalette: () => ipcRenderer.send('close-command-palette'),
   executeCommand: (cmd) => ipcRenderer.send('command-execute', cmd),
+  setViewsVisible: (visible) => ipcRenderer.send('set-views-visible', visible),
   getSuggestions: (query) => ipcRenderer.invoke('get-suggestions', query),
   findInPage: (tabId, text, options) => ipcRenderer.send('find-in-page', tabId, text, options),
   stopFindInPage: (tabId) => ipcRenderer.send('stop-find-in-page', tabId),

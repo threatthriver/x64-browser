@@ -52,6 +52,7 @@ const SEARCH_URLS = {
 let mainWindow = null;
 let activeTabId = null;
 let splitTabId = null;
+let viewsVisible = true;
 let glanceWindow = null;
 let commandWindow = null;
 let lastCommandPayload = null;
@@ -257,6 +258,7 @@ function detachAllViews() {
 function attachActiveViews() {
   if (!mainWindow) return;
   detachAllViews();
+  if (!viewsVisible) return;
   if (activeTabId && tabs.has(activeTabId)) {
     mainWindow.contentView.addChildView(tabs.get(activeTabId).view);
   }
@@ -825,6 +827,11 @@ ipcMain.on('open-command-palette', (_e, payload) => {
 
 ipcMain.on('close-command-palette', () => closeCommandPalette());
 
+ipcMain.on('set-views-visible', (_e, visible) => {
+  viewsVisible = Boolean(visible);
+  attachActiveViews();
+});
+
 ipcMain.handle('get-suggestions', async (_e, query) => {
   const q = String(query || '').trim();
   if (q.length < 2) return [];
@@ -1011,6 +1018,10 @@ ipcMain.on('show-more-menu', (_e, payload = {}) => {
         : [{ label: 'History is empty', enabled: false }],
     },
     { type: 'separator' },
+    {
+      label: 'Welcome Tour…',
+      click: () => sendToChrome('trigger-onboarding', {}),
+    },
     {
       label: 'Keyboard Shortcuts…',
       click: () => {
