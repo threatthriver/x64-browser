@@ -214,7 +214,9 @@ export function ArcSidebar({
   };
 
   const pinnedTabs = tabs.filter((t) => t.pinned);
-  const regularTabs = tabs.filter((t) => !t.pinned);
+  const regularTabs = tabs.filter(
+    (t) => !t.pinned && (Boolean(t.url) || (Boolean(t.title) && t.title !== 'New Tab'))
+  );
   const SpaceIcon = SPACE_ICONS[space.id];
 
   const categorizeTab = (tab: Tab): string => {
