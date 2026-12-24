@@ -260,15 +260,12 @@ export function NewTab() {
                   href={link.url}
                   className="flex flex-col items-center gap-2.5 p-2 rounded-2xl transition-all duration-150 hover:bg-white/[0.09] w-[84px]"
                 >
-                  <div
-                    className="w-[58px] h-[58px] rounded-2xl flex items-center justify-center text-[16px] font-bold text-white border border-white/[0.18] shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all duration-150 group-hover:scale-105 group-hover:brightness-110"
-                    style={{ backgroundColor: link.color || activeSpace.accent }}
-                  >
+                  <div className="w-[54px] h-[54px] flex items-center justify-center text-[18px] font-bold text-white transition-all duration-150 group-hover:scale-110 group-hover:brightness-110">
                     {icon ? (
                       <img
                         src={icon}
                         alt={link.name}
-                        className="w-7 h-7 rounded-md object-contain brightness-110 saturate-125 drop-shadow"
+                        className="w-11 h-11 rounded-xl object-contain brightness-110 saturate-125 drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
