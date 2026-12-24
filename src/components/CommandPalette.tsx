@@ -259,7 +259,11 @@ export function CommandPalette() {
       style={{ background: 'transparent' }}
     >
       {/* Zen-style clean obsidian floating search card */}
-      <div className="w-full max-h-full flex flex-col rounded-[16px] bg-[#141414]/[0.96] backdrop-blur-2xl border border-white/[0.12] shadow-[0_28px_72px_rgba(0,0,0,0.72)] overflow-hidden animate-slide-down">
+      <div
+        role="dialog"
+        aria-label="Command and search bar"
+        className="w-full max-h-full flex flex-col rounded-[16px] bg-[#141414]/[0.96] backdrop-blur-2xl border border-white/[0.12] shadow-[0_28px_72px_rgba(0,0,0,0.72)] overflow-hidden animate-slide-down"
+      >
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">
           <Search className="w-[18px] h-[18px] text-white/45 flex-shrink-0" strokeWidth={2} />
           <input
@@ -275,6 +279,7 @@ export function CommandPalette() {
                   ? `Search with ${engineLabel} or enter address (New Tab)`
                   : `Search with ${engineLabel} or enter address`
             }
+            aria-label="Search or enter web address"
             className="flex-1 bg-transparent text-[15px] font-normal text-white placeholder-white/40 outline-none"
             spellCheck={false}
             autoFocus
@@ -282,6 +287,8 @@ export function CommandPalette() {
           <button
             type="button"
             onClick={() => setBookmarksOnly((v) => !v)}
+            aria-label={bookmarksOnly ? 'Show all search results' : 'Filter to bookmarks only'}
+            aria-pressed={bookmarksOnly}
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
               bookmarksOnly
                 ? 'bg-white/15 text-amber-300'
@@ -293,7 +300,7 @@ export function CommandPalette() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto no-scrollbar p-2 flex flex-col gap-0.5">
+        <div role="listbox" aria-label="Search suggestions" className="flex-1 overflow-y-auto no-scrollbar p-2 flex flex-col gap-0.5">
           {items.length === 0 ? (
             <div className="py-8 text-center text-[12.5px] text-white/40">
               {bookmarksOnly ? 'No bookmarks saved yet. Press ⌘D on any page.' : 'Type to search or enter an address…'}
@@ -305,6 +312,8 @@ export function CommandPalette() {
                 <button
                   key={item.id}
                   type="button"
+                  role="option"
+                  aria-selected={active}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   onClick={() => item.run()}
                   className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-[10px] text-left transition-colors ${

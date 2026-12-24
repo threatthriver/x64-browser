@@ -51,6 +51,9 @@ export function Onboarding({ shieldEnabled, onToggleShield, onComplete }: Onboar
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="OXPID Browser Welcome Tour"
       className="fixed inset-0 z-50 flex flex-col overflow-hidden select-none text-white transition-all duration-700 animate-aurora"
       style={{ background: bgGradient }}
     >
@@ -62,6 +65,7 @@ export function Onboarding({ shieldEnabled, onToggleShield, onComplete }: Onboar
         <button
           type="button"
           onClick={onComplete}
+          aria-label="Skip welcome tour"
           className="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-[11.5px] font-medium text-white/90 transition-colors"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
@@ -292,6 +296,8 @@ export function Onboarding({ shieldEnabled, onToggleShield, onComplete }: Onboar
             <button
               type="button"
               onClick={onToggleShield}
+              aria-label={`Privacy Shield is ${shieldEnabled ? 'on' : 'off'}. Click to toggle`}
+              aria-pressed={shieldEnabled}
               className="w-full max-w-[420px] mx-auto mb-6 p-4 rounded-2xl bg-white/18 hover:bg-white/24 border border-white/25 flex items-center justify-between transition-colors"
             >
               <div className="flex items-center gap-3 text-left">

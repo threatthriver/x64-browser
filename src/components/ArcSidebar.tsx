@@ -319,6 +319,8 @@ export function ArcSidebar({
               : 'opacity-0 group-hover:opacity-100 text-[#6e6b85] hover:text-[#1f1e2e] hover:bg-black/10'
           }`}
           title={tab.pinned ? 'Unpin tab' : 'Pin tab'}
+          aria-label={tab.pinned ? `Unpin ${tab.title || 'tab'}` : `Pin ${tab.title || 'tab'}`}
+          aria-pressed={tab.pinned}
         >
           <Pin className="w-3 h-3" strokeWidth={2.2} />
         </button>
@@ -331,6 +333,7 @@ export function ArcSidebar({
           }}
           className="w-5 h-5 rounded-md flex items-center justify-center opacity-0 group-hover:opacity-100 text-[#6e6b85] hover:text-[#1f1e2e] hover:bg-black/10 transition-all"
           title="Close tab (⌘W)"
+          aria-label={`Close ${tab.title || 'tab'}`}
         >
           <X className="w-3 h-3" strokeWidth={2.3} />
         </button>
@@ -339,7 +342,7 @@ export function ArcSidebar({
   };
 
   return (
-    <aside className="relative w-[264px] h-full flex flex-col px-3 pt-2.5 pb-3 select-none text-[#2c2a3a] flex-shrink-0">
+    <aside aria-label="Browser sidebar" className="relative w-[264px] h-full flex flex-col px-3 pt-2.5 pb-3 select-none text-[#2c2a3a] flex-shrink-0">
       {/* Top Drag Bar: Space for macOS traffic lights + Arc controls */}
       <div
         className="h-[34px] flex items-center justify-end gap-0.5 mb-2"
@@ -354,6 +357,7 @@ export function ArcSidebar({
             onClick={onCollapse}
             className="w-7 h-7 flex items-center justify-center rounded-lg text-[#555269] hover:text-[#1f1e2e] hover:bg-black/[0.07] transition-colors"
             title="Hide Sidebar (⌘S)"
+            aria-label="Hide sidebar"
           >
             <PanelLeft className="w-4 h-4" strokeWidth={1.8} />
           </button>
@@ -365,6 +369,7 @@ export function ArcSidebar({
               canGoBack ? 'text-[#555269] hover:text-[#1f1e2e] hover:bg-black/[0.07]' : 'text-[#555269]/30 cursor-not-allowed'
             }`}
             title="Back"
+            aria-label="Go back"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.9} />
           </button>
@@ -376,6 +381,7 @@ export function ArcSidebar({
               canGoForward ? 'text-[#555269] hover:text-[#1f1e2e] hover:bg-black/[0.07]' : 'text-[#555269]/30 cursor-not-allowed'
             }`}
             title="Forward"
+            aria-label="Go forward"
           >
             <ArrowRight className="w-4 h-4" strokeWidth={1.9} />
           </button>
@@ -384,6 +390,7 @@ export function ArcSidebar({
             onClick={isLoading ? onStop : onRefresh}
             className="w-7 h-7 flex items-center justify-center rounded-lg text-[#555269] hover:text-[#1f1e2e] hover:bg-black/[0.07] transition-colors"
             title={isLoading ? 'Stop (Esc)' : 'Reload (⌘R)'}
+            aria-label={isLoading ? 'Stop loading page' : 'Reload page'}
           >
             {isLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2} />
@@ -408,6 +415,7 @@ export function ArcSidebar({
       <button
         type="button"
         onClick={() => onOpenCommandPalette('navigate')}
+        aria-label={url ? `Current address: ${getDomain(url)}. Click to search or navigate` : 'Search or enter URL'}
         className="relative w-full flex items-center gap-2 px-3 py-2 mb-2.5 rounded-[11px] bg-black/[0.055] hover:bg-black/[0.085] transition-colors text-left overflow-hidden"
         title="Search or enter URL (⌘L / ⌘K)"
       >
@@ -471,13 +479,13 @@ export function ArcSidebar({
               {findResult.matches > 0 ? `${findResult.activeMatchOrdinal}/${findResult.matches}` : '0'}
             </span>
           )}
-          <button type="button" onClick={() => onFindNext(false)} className="w-4 h-4 flex items-center justify-center rounded text-[#555269] hover:bg-black/10">
+          <button type="button" onClick={() => onFindNext(false)} aria-label="Previous match" className="w-4 h-4 flex items-center justify-center rounded text-[#555269] hover:bg-black/10">
             <ChevronUp className="w-3 h-3" />
           </button>
-          <button type="button" onClick={() => onFindNext(true)} className="w-4 h-4 flex items-center justify-center rounded text-[#555269] hover:bg-black/10">
+          <button type="button" onClick={() => onFindNext(true)} aria-label="Next match" className="w-4 h-4 flex items-center justify-center rounded text-[#555269] hover:bg-black/10">
             <ChevronDown className="w-3 h-3" />
           </button>
-          <button type="button" onClick={onFindClose} className="w-4 h-4 flex items-center justify-center rounded text-[#555269] hover:bg-black/10">
+          <button type="button" onClick={onFindClose} aria-label="Close find bar" className="w-4 h-4 flex items-center justify-center rounded text-[#555269] hover:bg-black/10">
             <X className="w-3 h-3" />
           </button>
         </div>
@@ -533,6 +541,8 @@ export function ArcSidebar({
         <button
           type="button"
           onClick={() => setAutoGroup((v) => !v)}
+          aria-label={autoGroup ? 'Ungroup tabs' : 'Auto-group tabs by subject'}
+          aria-pressed={autoGroup}
           className={`p-1 rounded-md transition-colors ${
             autoGroup ? 'bg-black/[0.09] text-[#1f1e2e]' : 'text-[#7c7992] hover:bg-black/[0.06]'
           }`}
@@ -885,6 +895,8 @@ export function ArcSidebar({
             setPlusMenuOpen(false);
             setDownloadsOpen((v) => !v);
           }}
+          aria-label="Toggle downloads"
+          aria-expanded={downloadsOpen}
           className={`relative w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
             downloadsOpen
               ? 'bg-black/[0.10] text-[#1f1e2e]'
@@ -923,6 +935,8 @@ export function ArcSidebar({
         <button
           type="button"
           onClick={() => setPlusMenuOpen((v) => !v)}
+          aria-label={plusMenuOpen ? 'Close quick actions menu' : 'Open quick actions menu'}
+          aria-expanded={plusMenuOpen}
           className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${
             plusMenuOpen
               ? 'bg-black/[0.11] text-[#1f1e2e]'
