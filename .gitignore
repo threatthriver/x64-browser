@@ -10,9 +10,11 @@ dist-electron/
 release/
 *.local
 
-# Compiled Electron files
+# Compiled Electron outputs
+dist-electron/
 main.js
-main.cjs
+!electron/main.cjs
+!electron/preload.cjs
 
 # Logs
 logs/

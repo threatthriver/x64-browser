@@ -1,13 +1,55 @@
 import { useState, useEffect } from 'react';
-import { Search, Sparkles } from 'lucide-react';
+import { Search, Sparkles, Plus, X, Play, Pause, RotateCcw } from 'lucide-react';
+import { ARC_SPACES, useSettingsStore } from '../stores/useSettingsStore';
+import {
+  useFavoritesStore,
+  getFaviconUrl,
+  getFavoriteInitials,
+} from '../stores/useFavoritesStore';
+import { useHistoryStore } from '../stores/useHistoryStore';
 
 export function NewTab() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoaded, setIsLoaded] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newUrl, setNewUrl] = useState('');
+  const [focusRunning, setFocusRunning] = useState(false);
+  const [focusSeconds, setFocusSeconds] = useState(25 * 60);
+
+  const { settings } = useSettingsStore();
+  const { favorites, addFavorite, removeFavorite } = useFavoritesStore();
+  const { history } = useHistoryStore();
+
+  const activeSpace =
+    ARC_SPACES.find((s) => s.id === settings.activeSpaceId) || ARC_SPACES[0];
 
   useEffect(() => {
     setIsLoaded(true);
+    const timer = window.setInterval(() => setNow(new Date()), 15000);
+    return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!focusRunning) return;
+    const id = window.setInterval(() => {
+      setFocusSeconds((s) => {
+        if (s <= 1) {
+          setFocusRunning(false);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [focusRunning]);
+
+  const formatTimer = (secs: number) => {
+    const m = Math.floor(secs / 60).toString().padStart(2, '0');
+    const s = (secs % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,116 +60,238 @@ export function NewTab() {
       if (url.includes('.') && !url.includes(' ')) {
         url = `https://${url}`;
       } else {
-        url = `https://www.google.com/search?q=${encodeURIComponent(url)}`;
+        const encoded = encodeURIComponent(url);
+        url =
+          settings.searchEngine === 'duckduckgo'
+            ? `https://duckduckgo.com/?q=${encoded}`
+            : settings.searchEngine === 'bing'
+              ? `https://www.bing.com/search?q=${encoded}`
+              : `https://www.google.com/search?q=${encoded}`;
       }
     }
     window.location.href = url;
   };
 
-  const quickLinks = [
-    { name: 'Google', url: 'https://google.com', color: '#4285f4', letter: 'G' },
-    { name: 'YouTube', url: 'https://youtube.com', color: '#ff0000', letter: 'Y' },
-    { name: 'GitHub', url: 'https://github.com', color: '#333', letter: 'GH' },
-    { name: 'Reddit', url: 'https://reddit.com', color: '#ff4500', letter: 'R' },
-    { name: 'Twitter', url: 'https://twitter.com', color: '#1da1f2', letter: 'X' },
-    { name: 'Wikipedia', url: 'https://wikipedia.org', color: '#fff', letter: 'W' },
-    { name: 'Gmail', url: 'https://gmail.com', color: '#ea4335', letter: 'M' },
-    { name: 'Drive', url: 'https://drive.google.com', color: '#1a73e8', letter: 'D' },
-  ];
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const dateString = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 
-  const timeString = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const dateString = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  // Deduplicated recent sites (up to 4)
+  const recentSites = history
+    .filter((h) => h.url.startsWith('http'))
+    .filter((item, idx, arr) => arr.findIndex((x) => x.url === item.url) === idx)
+    .slice(0, 4);
 
   return (
-    <div className="flex flex-col items-center justify-start min-h-screen gradient-mesh pt-[18vh] px-4">
-      <div 
-        className={`
-          flex flex-col items-center gap-8 transition-all duration-700 ease-out
-          ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
-        `}
+    <div
+      className="flex flex-col items-center justify-start min-h-screen pt-[13vh] px-4 transition-all duration-700 animate-aurora"
+      style={{ background: activeSpace.bgGradient }}
+    >
+      <div
+        className={`flex flex-col items-center gap-7 transition-all duration-700 ease-out w-full max-w-[680px] ${
+          isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+        }`}
       >
-        <div className="flex flex-col items-center gap-1">
-          <div className="relative w-[56px] h-[56px] mb-2">
-            <svg viewBox="0 0 56 56" className="w-full h-full">
-              <defs>
-                <linearGradient id="browserGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="var(--color-browser-accent)" />
-                  <stop offset="100%" stopColor="var(--color-browser-success)" />
-                </linearGradient>
-              </defs>
-              <circle cx="28" cy="28" r="26" fill="url(#browserGradient)" opacity="0.15" />
-              <circle cx="28" cy="28" r="20" fill="url(#browserGradient)" opacity="0.25" />
-              <circle cx="28" cy="28" r="14" fill="url(#browserGradient)" />
-              <path 
-                d="M28 14v28M14 28h28" 
-                stroke="rgba(255,255,255,0.3)" 
-                strokeWidth="2" 
-                strokeLinecap="round"
-              />
-            </svg>
+        <div className="text-center">
+          <div className="inline-flex items-center gap-2 px-3 py-1 mb-4 rounded-full bg-white/[0.06] border border-white/[0.08] text-[11.5px] text-white/65">
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: activeSpace.dotColor, boxShadow: `0 0 8px ${activeSpace.accent}` }}
+            />
+            <span>{greeting} · {activeSpace.name}</span>
           </div>
-        </div>
-
-        <div className="text-center mb-2">
-          <div className="text-[64px] font-extralight tracking-[-0.02em] text-[var(--color-browser-text)] leading-none mb-1">
+          <div className="text-[64px] font-extralight tracking-[-0.02em] text-white leading-none mb-1.5 tabular-nums">
             {timeString}
           </div>
-          <div className="text-[15px] text-[var(--color-browser-text-secondary)] font-normal">
+          <div className="text-[14px] text-white/50 font-normal">
             {dateString}
+          </div>
+          {/* Built-in 25m Focus Timer pill */}
+          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/[0.09] text-[12px] text-white/75 tabular-nums">
+            <span className="font-mono font-medium">{formatTimer(focusSeconds)}</span>
+            <button
+              type="button"
+              onClick={() => setFocusRunning((r) => !r)}
+              className="p-1 rounded-full hover:bg-white/15 text-white/80 hover:text-white transition-colors"
+              title={focusRunning ? 'Pause focus timer' : 'Start 25m focus timer'}
+            >
+              {focusRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+            </button>
+            {focusSeconds !== 25 * 60 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusRunning(false);
+                  setFocusSeconds(25 * 60);
+                }}
+                className="p-1 rounded-full hover:bg-white/15 text-white/55 hover:text-white transition-colors"
+                title="Reset timer"
+              >
+                <RotateCcw className="w-3 h-3" />
+              </button>
+            )}
           </div>
         </div>
 
-        <form onSubmit={handleSearch} className="w-full max-w-[520px]">
+        <form onSubmit={handleSearch} className="w-full max-w-[540px]">
           <div className="relative group">
             <div className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center z-10 pointer-events-none">
-              <Search className="w-[18px] h-[18px] text-[var(--color-browser-text-tertiary)] group-focus-within:text-[var(--color-browser-accent)] transition-colors" strokeWidth={2} />
+              <Search className="w-[18px] h-[18px] text-white/40 group-focus-within:text-white/80 transition-colors" strokeWidth={2} />
             </div>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search the web"
-              className="w-full pl-12 pr-5 py-[14px] rounded-[var(--radius-xl)] bg-[var(--color-browser-surface)] text-[var(--color-browser-text)] text-[15px] shadow-[var(--shadow-browser-card)] outline-none placeholder-[var(--color-browser-text-tertiary)] transition-all duration-[var(--transition-normal)] focus:bg-[var(--color-browser-bg)] focus:shadow-[var(--shadow-browser-glow),var(--shadow-browser-card)] hover:bg-[var(--color-browser-surface-hover)]"
+              placeholder={`Search with ${settings.searchEngine === 'duckduckgo' ? 'DuckDuckGo' : settings.searchEngine === 'bing' ? 'Bing' : 'Google'} or enter URL`}
+              className="w-full pl-12 pr-5 py-[14px] rounded-2xl bg-white/[0.08] text-white text-[14.5px] border border-white/[0.09] shadow-xl outline-none placeholder-white/40 transition-all duration-200 focus:bg-white/[0.12] focus:border-white/25 hover:bg-white/[0.10]"
               autoFocus
             />
           </div>
         </form>
 
-        <div className="flex items-center gap-2 mt-4">
-          {quickLinks.map((link, index) => (
-            <a
-              key={link.name}
-              href={link.url}
-              className={`
-                flex flex-col items-center gap-2 p-2 rounded-[var(--radius-lg)]
-                transition-all duration-[var(--transition-fast)]
-                hover:bg-[var(--color-browser-surface)] group
-              `}
-              style={{ animationDelay: `${index * 50}ms` }}
-            >
-              <div 
-                className="w-[44px] h-[44px] rounded-[var(--radius-md)] flex items-center justify-center text-[13px] font-semibold shadow-[0_2px_8px_rgba(0,0,0,0.2)] transition-transform duration-[var(--transition-fast)] group-hover:scale-105"
-                style={{ 
-                  backgroundColor: link.color,
-                  color: link.color === '#fff' || link.color === '#333' ? 'var(--color-browser-text)' : 'white',
-                }}
+        {/* Dynamic Shortcuts Grid */}
+        <div className="flex flex-wrap justify-center items-start gap-2.5 mt-1">
+          {favorites.map((link, idx) => {
+            const icon = getFaviconUrl(link.url);
+            return (
+              <div
+                key={link.id}
+                className="relative group animate-spring-in"
+                style={{ animationDelay: `${idx * 45}ms` }}
               >
-                {link.letter}
+                <a
+                  href={link.url}
+                  className="flex flex-col items-center gap-2.5 p-2 rounded-2xl transition-all duration-150 hover:bg-white/[0.09] w-[84px]"
+                >
+                  <div
+                    className="w-[58px] h-[58px] rounded-2xl flex items-center justify-center text-[16px] font-bold text-white border border-white/[0.18] shadow-[0_8px_24px_rgba(0,0,0,0.35)] transition-all duration-150 group-hover:scale-105 group-hover:brightness-110"
+                    style={{ backgroundColor: link.color || activeSpace.accent }}
+                  >
+                    {icon ? (
+                      <img
+                        src={icon}
+                        alt={link.name}
+                        className="w-7 h-7 rounded-md object-contain brightness-110 saturate-125 drop-shadow"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <span>{getFavoriteInitials(link.name, link.url)}</span>
+                    )}
+                  </div>
+                  <span className="text-[11.5px] font-medium text-white/75 group-hover:text-white truncate w-full text-center transition-colors">
+                    {link.name}
+                  </span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => removeFavorite(link.id)}
+                  className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#1a1a22] border border-white/15 text-white/70 hover:text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity"
+                  title={`Remove ${link.name}`}
+                >
+                  <X className="w-2.5 h-2.5" strokeWidth={2.5} />
+                </button>
               </div>
-              <span className="text-[11px] text-[var(--color-browser-text-tertiary)] group-hover:text-[var(--color-browser-text-secondary)] transition-colors">
-                {link.name}
-              </span>
-            </a>
-          ))}
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setAdding((v) => !v)}
+            className="flex flex-col items-center gap-2.5 p-2 rounded-2xl transition-all duration-150 hover:bg-white/[0.09] w-[84px]"
+          >
+            <div className="w-[58px] h-[58px] rounded-2xl flex items-center justify-center text-white/65 hover:text-white border border-dashed border-white/25 bg-white/[0.06] hover:bg-white/[0.12] transition-all">
+              <Plus className="w-6 h-6" strokeWidth={2.2} />
+            </div>
+            <span className="text-[11.5px] font-medium text-white/60">Add</span>
+          </button>
         </div>
 
-        <div className="flex items-center gap-2 mt-8 text-[12px] text-[var(--color-browser-text-tertiary)]">
+        {adding && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newUrl.trim()) return;
+              addFavorite(newName, newUrl);
+              setNewName('');
+              setNewUrl('');
+              setAdding(false);
+            }}
+            className="w-full max-w-[420px] p-3 rounded-2xl bg-white/[0.07] border border-white/[0.12] flex flex-col gap-2"
+          >
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Shortcut name"
+                className="flex-1 px-3 py-2 rounded-xl bg-white/[0.07] text-[12.5px] text-white placeholder-white/40 outline-none focus:ring-1 focus:ring-white/30"
+              />
+              <input
+                type="text"
+                value={newUrl}
+                onChange={(e) => setNewUrl(e.target.value)}
+                placeholder="example.com"
+                className="flex-1 px-3 py-2 rounded-xl bg-white/[0.07] text-[12.5px] text-white placeholder-white/40 outline-none focus:ring-1 focus:ring-white/30"
+                autoFocus
+              />
+            </div>
+            <div className="flex justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => setAdding(false)}
+                className="px-3 py-1 rounded-lg text-[11.5px] text-white/60 hover:text-white hover:bg-white/10"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-3 py-1 rounded-lg text-[11.5px] font-medium text-white"
+                style={{ backgroundColor: activeSpace.accent }}
+              >
+                Save Shortcut
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Recent Activity Chips */}
+        {recentSites.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 mt-1">
+            {recentSites.map((item) => (
+              <a
+                key={item.id}
+                href={item.url}
+                className="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.07] text-[11.5px] text-white/60 hover:text-white/95 truncate max-w-[180px] transition-colors"
+                title={item.url}
+              >
+                {item.title || item.url}
+              </a>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 mt-4 text-[12px] text-white/35">
           <Sparkles className="w-3.5 h-3.5" strokeWidth={2} />
           <span>Press</span>
-          <kbd className="px-2 py-0.5 bg-[var(--color-browser-surface)] rounded-[var(--radius-sm)] text-[var(--color-browser-text-secondary)] font-mono text-[11px] border border-[var(--color-browser-border)]">
+          <kbd className="px-2 py-0.5 bg-white/[0.07] rounded-md text-white/60 font-mono text-[11px] border border-white/[0.08]">
             ⌘T
           </kbd>
-          <span>for a new tab</span>
+          <span>new tab ·</span>
+          <kbd className="px-2 py-0.5 bg-white/[0.07] rounded-md text-white/60 font-mono text-[11px] border border-white/[0.08]">
+            ⌘L
+          </kbd>
+          <span>address bar ·</span>
+          <kbd className="px-2 py-0.5 bg-white/[0.07] rounded-md text-white/60 font-mono text-[11px] border border-white/[0.08]">
+            ⌘F
+          </kbd>
+          <span>find ·</span>
+          <kbd className="px-2 py-0.5 bg-white/[0.07] rounded-md text-white/60 font-mono text-[11px] border border-white/[0.08]">
+            ⌘S
+          </kbd>
+          <span>sidebar</span>
         </div>
       </div>
     </div>

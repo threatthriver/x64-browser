@@ -2,7 +2,7 @@ export interface Tab {
   id: string;
   url: string;
   title: string;
-  favicon?: string;
+  favicon?: string | null;
   loading: boolean;
   canGoBack: boolean;
   canGoForward: boolean;

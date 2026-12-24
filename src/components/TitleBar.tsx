@@ -1,93 +1,86 @@
-import { Minus, Square, X, Copy, Chrome } from 'lucide-react';
+import { Minus, Square, X, Copy, Globe } from 'lucide-react';
 import { useState, useEffect } from 'react';
-
-const { ipcRenderer } = window.require('electron');
 
 export function TitleBar({ title = 'X64 Browser' }: { title?: string }) {
   const [isMaximized, setIsMaximized] = useState(false);
+  const isMac = window.x64Browser?.platform === 'darwin' || navigator.userAgent.includes('Mac');
 
   useEffect(() => {
-    const checkMaximized = async () => {
-      const maximized = await ipcRenderer.invoke('is-maximized');
-      setIsMaximized(maximized);
-    };
-    checkMaximized();
-    
-    const handleMaximizeChange = () => {
-      checkMaximized();
-    };
-    ipcRenderer.on('window-maximized', handleMaximizeChange);
-    ipcRenderer.on('window-unmaximized', handleMaximizeChange);
-    
+    const api = window.x64Browser;
+    if (!api) return;
+
+    api.isMaximized().then(setIsMaximized).catch(() => {});
+
+    const offMax = api.on('window-maximized', () => setIsMaximized(true));
+    const offUnmax = api.on('window-unmaximized', () => setIsMaximized(false));
+
     return () => {
-      ipcRenderer.removeListener('window-maximized', handleMaximizeChange);
-      ipcRenderer.removeListener('window-unmaximized', handleMaximizeChange);
+      offMax();
+      offUnmax();
     };
   }, []);
 
-  const handleMinimize = () => {
-    ipcRenderer.send('minimize-window');
-  };
-
+  const handleMinimize = () => window.x64Browser?.minimizeWindow();
   const handleMaximize = () => {
-    ipcRenderer.send('maximize-window');
-    setIsMaximized(!isMaximized);
+    window.x64Browser?.maximizeWindow();
+    setIsMaximized((v) => !v);
   };
-
-  const handleClose = () => {
-    ipcRenderer.send('close-window');
-  };
+  const handleClose = () => window.x64Browser?.closeWindow();
 
   return (
     <div
-      className="h-[40px] bg-[var(--color-browser-bg)] flex items-center justify-between px-3 select-none border-b border-[var(--color-browser-border)]"
+      className="relative h-[40px] bg-[var(--color-browser-bg)] flex items-center justify-between px-3 select-none border-b border-[var(--color-browser-border)]"
       style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
     >
-      <div 
-        className="flex items-center gap-2" 
-        onMouseDown={(e) => e.stopPropagation()}
-        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-      >
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={handleClose}
-            className="w-[14px] h-[14px] rounded-full bg-[#ff5f57] hover:bg-[#ff3b30] transition-colors flex items-center justify-center group"
-            aria-label="Close"
-          >
-            <X className="w-[8px] h-[8px] text-[#4d0000] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={3} />
-          </button>
-          <button
-            onClick={handleMinimize}
-            className="w-[14px] h-[14px] rounded-full bg-[#febd2e] hover:bg-[#ffa500] transition-colors flex items-center justify-center group"
-            aria-label="Minimize"
-          >
-            <Minus className="w-[8px] h-[8px] text-[#995700] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={3} />
-          </button>
-          <button
-            onClick={handleMaximize}
-            className="w-[14px] h-[14px] rounded-full bg-[#27c93f] hover:bg-[#1db954] transition-colors flex items-center justify-center group"
-            aria-label="Maximize"
-          >
-            {isMaximized ? (
-              <Copy className="w-[7px] h-[7px] text-[#006500] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={3} />
-            ) : (
-              <Square className="w-[7px] h-[7px] text-[#006500] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={3} />
-            )}
-          </button>
+      {isMac ? (
+        <div className="w-[72px]" />
+      ) : (
+        <div
+          className="flex items-center gap-2"
+          onMouseDown={(e) => e.stopPropagation()}
+          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+        >
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleClose}
+              className="w-[14px] h-[14px] rounded-full bg-[#ff5f57] hover:bg-[#ff3b30] transition-colors flex items-center justify-center group"
+              aria-label="Close"
+            >
+              <X className="w-[8px] h-[8px] text-[#4d0000] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={3} />
+            </button>
+            <button
+              onClick={handleMinimize}
+              className="w-[14px] h-[14px] rounded-full bg-[#febd2e] hover:bg-[#ffa500] transition-colors flex items-center justify-center group"
+              aria-label="Minimize"
+            >
+              <Minus className="w-[8px] h-[8px] text-[#995700] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={3} />
+            </button>
+            <button
+              onClick={handleMaximize}
+              className="w-[14px] h-[14px] rounded-full bg-[#27c93f] hover:bg-[#1db954] transition-colors flex items-center justify-center group"
+              aria-label="Maximize"
+            >
+              {isMaximized ? (
+                <Copy className="w-[7px] h-[7px] text-[#006500] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={3} />
+              ) : (
+                <Square className="w-[7px] h-[7px] text-[#006500] opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={3} />
+              )}
+            </button>
+          </div>
         </div>
-      </div>
-      
-      <div 
+      )}
+
+      <div
         className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5"
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       >
-        <Chrome className="w-3.5 h-3.5 text-[var(--color-browser-text-tertiary)]" strokeWidth={2} />
-        <span className="text-[11px] text-[var(--color-browser-text-tertiary)] font-medium tracking-tight">
+        <Globe className="w-3.5 h-3.5 text-[var(--color-browser-text-tertiary)]" strokeWidth={2} />
+        <span className="text-[11px] text-[var(--color-browser-text-tertiary)] font-medium tracking-tight truncate max-w-[360px]">
           {title}
         </span>
       </div>
-      
-      <div className="w-[60px]" />
+
+      <div className="w-[72px]" />
     </div>
   );
 }

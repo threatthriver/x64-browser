@@ -46,16 +46,18 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 
-html, body, #root {
-  height: 100%;
-  overflow: hidden;
-  background: var(--color-browser-bg);
+  html, body, #root {
+    height: 100%;
+    overflow: hidden;
+    background: var(--color-browser-bg);
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -126,6 +128,75 @@ html, body, #root {
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
+}
+
+@keyframes springIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slideDownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shieldPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+@keyframes auroraDrift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.animate-spring-in {
+  animation: springIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-down {
+  animation: slideDownFade 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tab-enter {
+  animation: tabEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shield-pop {
+  animation: shieldPop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-aurora {
+  background-size: 160% 160%;
+  animation: auroraDrift 18s ease-in-out infinite;
 }
 
 .animate-fade-in {
