@@ -299,13 +299,6 @@ function BrowserShell() {
     handleSelectSpace,
   ]);
 
-  const handleNavigate = useCallback((url: string) => {
-    if (activeTabId) {
-      window.x64Browser?.navigate(activeTabId, url);
-      updateTab(activeTabId, { url, loading: true, loadProgress: 0.15 });
-    }
-  }, [activeTabId, updateTab]);
-
   const handleGoBack = useCallback(() => {
     if (activeTabId) window.x64Browser?.goBack(activeTabId);
   }, [activeTabId]);
@@ -506,7 +499,6 @@ function BrowserShell() {
           onDismissDownload={(id) => setDownloads((prev) => prev.filter((d) => d.id !== id))}
           onSelectSpace={handleSelectSpace}
           onCollapse={() => setSidebarOpen(false)}
-          onNavigate={handleNavigate}
           onGoBack={handleGoBack}
           onGoForward={handleGoForward}
           onRefresh={handleRefresh}
@@ -528,21 +520,22 @@ function BrowserShell() {
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="w-7 h-7 flex items-center justify-center rounded-md text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+            className="w-7 h-7 flex items-center justify-center rounded-md text-[#555269] hover:text-[#1f1e2e] hover:bg-black/[0.07] transition-colors"
             style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
             title="Show Sidebar (⌘S)"
             aria-label="Show sidebar"
           >
             <PanelLeftOpen className="w-4 h-4" strokeWidth={1.8} />
           </button>
-          <span className="ml-2 text-[11.5px] font-medium text-white/50 truncate">
+          <span className="ml-2 text-[11.5px] font-medium text-[#555269] truncate">
             {activeTab?.title || 'X64 Browser'}
           </span>
         </div>
       )}
 
+      {/* Subtle rounded backdrop frame where the WebContentsView sits */}
       <div className={`flex-1 ${sidebarOpen ? 'p-[10px] pl-0' : 'pt-[38px]'}`}>
-        <div className={`w-full h-full bg-[#131318] ${sidebarOpen ? 'rounded-[10px] ring-1 ring-white/[0.08] shadow-2xl' : ''}`} />
+        <div className={`w-full h-full bg-white ${sidebarOpen ? 'rounded-[10px] ring-1 ring-black/[0.08] shadow-[0_6px_28px_rgba(31,30,46,0.12)]' : ''}`} />
       </div>
     </div>
   );

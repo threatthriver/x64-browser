@@ -7,32 +7,33 @@ export interface ArcSpace {
   accent: string;
   bgGradient: string;
   dotColor: string;
+  pillHover: string;
 }
 
 export const ARC_SPACES: ArcSpace[] = [
   {
     id: 'personal',
     name: 'Personal',
-    accent: '#6366f1',
-    bgGradient:
-      'radial-gradient(ellipse at 10% 10%, rgba(99, 102, 241, 0.28) 0%, transparent 55%), radial-gradient(ellipse at 90% 90%, rgba(56, 189, 248, 0.16) 0%, transparent 55%), linear-gradient(160deg, #16161d 0%, #111116 100%)',
-    dotColor: '#818cf8',
+    accent: '#635bff',
+    bgGradient: 'linear-gradient(155deg, #d7d5ee 0%, #e4e2f2 45%, #d6d9ef 100%)',
+    dotColor: '#635bff',
+    pillHover: 'rgba(99, 91, 255, 0.14)',
   },
   {
     id: 'work',
     name: 'Work',
-    accent: '#f59e0b',
-    bgGradient:
-      'radial-gradient(ellipse at 10% 15%, rgba(245, 158, 11, 0.25) 0%, transparent 55%), radial-gradient(ellipse at 85% 85%, rgba(244, 63, 94, 0.16) 0%, transparent 55%), linear-gradient(160deg, #1b1615 0%, #121011 100%)',
-    dotColor: '#fbbf24',
+    accent: '#d97706',
+    bgGradient: 'linear-gradient(155deg, #efe1d4 0%, #f5ebe1 45%, #eadfd3 100%)',
+    dotColor: '#d97706',
+    pillHover: 'rgba(217, 119, 6, 0.14)',
   },
   {
     id: 'build',
     name: 'Build',
-    accent: '#10b981',
-    bgGradient:
-      'radial-gradient(ellipse at 10% 15%, rgba(16, 185, 129, 0.24) 0%, transparent 55%), radial-gradient(ellipse at 85% 85%, rgba(6, 182, 212, 0.18) 0%, transparent 55%), linear-gradient(160deg, #121a18 0%, #0f1312 100%)',
-    dotColor: '#34d399',
+    accent: '#059669',
+    bgGradient: 'linear-gradient(155deg, #d3e7df 0%, #e2f0ea 45%, #cfe4dc 100%)',
+    dotColor: '#059669',
+    pillHover: 'rgba(5, 150, 105, 0.14)',
   },
 ];
 
@@ -53,7 +54,7 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       settings: {
-        theme: 'dark',
+        theme: 'light',
         searchEngine: 'duckduckgo',
         homepage: 'about:blank',
         showBookmarksBar: true,
